@@ -1,0 +1,3350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Traffic & Congestion Predictor for Dhaka</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  
+  <!-- App Stylesheet -->
+  <style>
+/* ==========================================================================
+   Smart Traffic & Congestion Predictor for Dhaka - Stylesheet
+   Theme: Modern Dhaka Dark / Cyber-Emerald Mobility UI
+   ========================================================================== */
+
+:root {
+  --bg-main: #0b1329;
+  --bg-card: rgba(18, 28, 54, 0.85);
+  --bg-card-hover: rgba(26, 40, 77, 0.95);
+  --bg-card-subtle: rgba(15, 23, 42, 0.6);
+  --border-color: rgba(255, 255, 255, 0.1);
+  --border-active: #38bdf8;
+  
+  --primary: #10b981;       /* Emerald */
+  --primary-hover: #059669;
+  --primary-glow: rgba(16, 185, 129, 0.35);
+  
+  --accent-blue: #3b82f6;   /* Cobalt */
+  --accent-purple: #8b5cf6; /* Expressway / Alternative */
+  --accent-pink: #ec4899;   /* Metro / Highlight */
+  --warning: #f59e0b;       /* Amber */
+  --danger: #ef4444;        /* Crimson / Gridlock */
+  
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  
+  --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+  --shadow-glow: 0 0 20px rgba(16, 185, 129, 0.2);
+  --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--bg-main);
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(59, 130, 246, 0.12) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.08) 0px, transparent 50%);
+  color: var(--text-main);
+  min-height: 100vh;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Container & Header */
+.app-container {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 20px 24px;
+}
+
+header.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: var(--bg-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.brand-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-icon {
+  width: 46px;
+  height: 46px;
+  background: linear-gradient(135deg, #10b981, #0284c7);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  box-shadow: 0 4px 14px var(--primary-glow);
+}
+
+.brand-title h1 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(to right, #ffffff, #93c5fd);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand-title p {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dhaka-clock-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: #38bdf8;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--primary);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--primary);
+  animation: pulse-glow 2s infinite;
+}
+
+.api-status-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.api-status-btn:hover {
+  background: rgba(51, 65, 85, 0.9);
+  border-color: var(--border-active);
+}
+
+.engine-pill {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.engine-pill.ai-active {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.engine-pill.fallback-active {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+/* Dashboard Grid Layout */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 440px 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 1180px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Glass Card */
+.glass-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  position: relative;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.card-header h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Form Styles */
+.form-group {
+  margin-bottom: 18px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.select-wrapper, .input-wrapper {
+  position: relative;
+}
+
+select, input[type="time"], input[type="text"] {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  color: var(--text-main);
+  font-size: 0.92rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+select:focus, input:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+.corridor-swap-container {
+  display: flex;
+  justify-content: center;
+  margin: -6px 0 10px 0;
+}
+
+.swap-btn {
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.swap-btn:hover {
+  background: var(--accent-blue);
+  color: white;
+  transform: rotate(180deg);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+/* Quick Corridor Presets */
+.presets-strip {
+  margin-bottom: 18px;
+}
+
+.preset-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.preset-chip {
+  background: rgba(30, 41, 59, 0.6);
+  border: 1px solid var(--border-color);
+  color: #93c5fd;
+  font-size: 0.76rem;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.preset-chip:hover {
+  background: rgba(59, 130, 246, 0.25);
+  border-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+/* Dhaka Special Conditions Accordion / Switches */
+.special-conditions-box {
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 20px;
+}
+
+.special-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #38bdf8;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.condition-toggle-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.toggle-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-item input[type="checkbox"] {
+  accent-color: var(--primary);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+/* Submit Prediction Button */
+.predict-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 14px 20px;
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px var(--primary-glow);
+  transition: all 0.2s ease;
+}
+
+.predict-btn:hover {
+  background: linear-gradient(135deg, #34d399, #10b981);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px var(--primary-glow);
+}
+
+.predict-btn:active {
+  transform: translateY(0);
+}
+
+.predict-btn.loading {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+/* Spinner */
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* Right Section: Output Results Area */
+.results-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Main Hero Metric Card */
+.hero-metric-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .hero-metric-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Gauge Speedometer */
+.gauge-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.gauge-svg {
+  width: 210px;
+  height: 140px;
+}
+
+.gauge-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 18;
+  stroke-linecap: round;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 18;
+  stroke-linecap: round;
+  stroke-dasharray: 283;
+  stroke-dashoffset: 283;
+  transition: stroke-dashoffset 1.2s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.4s ease;
+}
+
+.gauge-center-text {
+  position: absolute;
+  top: 60px;
+  text-align: center;
+}
+
+.gauge-score {
+  font-size: 2.8rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.gauge-max {
+  font-size: 1rem;
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.gauge-status-badge {
+  margin-top: -10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+/* Congestion Status Classes */
+.status-low {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+.status-moderate {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+.status-heavy {
+  background: rgba(249, 115, 22, 0.2);
+  color: #fb923c;
+  border: 1px solid rgba(249, 115, 22, 0.4);
+}
+.status-severe {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+/* Key Metrics Box */
+.metrics-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 600px) {
+  .metrics-stat-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stat-box {
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.stat-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.stat-value.delay-highlight {
+  color: #f87171;
+}
+
+.stat-hint {
+  font-size: 0.74rem;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+/* Root Causes Breakdown */
+.root-cause-section {
+  margin-top: 20px;
+  background: rgba(15, 23, 42, 0.5);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+}
+
+.root-cause-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #fbbf24;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.root-cause-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.root-cause-list li {
+  font-size: 0.85rem;
+  color: var(--text-main);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.root-cause-list li::before {
+  content: "•";
+  color: #f59e0b;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+/* Route Comparison Panel */
+.route-comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 860px) {
+  .route-comparison-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.route-card {
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+}
+
+.route-card.primary {
+  border-left: 4px solid var(--accent-blue);
+}
+
+.route-card.alternative {
+  border-left: 4px solid var(--accent-purple);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(15, 23, 42, 0.8));
+}
+
+.route-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.route-badge.primary-tag {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+.route-badge.alt-tag {
+  background: rgba(139, 92, 246, 0.25);
+  color: #c4b5fd;
+}
+
+.route-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.route-time-saved {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #34d399;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chokepoint-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.choke-chip {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+/* Transit Smart Advisories (MRT-6 / Expressway) */
+.transit-advisories-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 860px) {
+  .transit-advisories-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.transit-card {
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.transit-card.mrt-theme {
+  border-color: rgba(16, 185, 129, 0.3);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(15, 23, 42, 0.8));
+}
+
+.transit-card.expressway-theme {
+  border-color: rgba(2, 132, 199, 0.3);
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.08), rgba(15, 23, 42, 0.8));
+}
+
+.transit-icon {
+  font-size: 26px;
+}
+
+.transit-body h4 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.transit-body p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.35;
+}
+
+/* Interactive Map & Chart Sections */
+.map-container-box {
+  height: 380px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--border-color);
+}
+
+#dhakaMap {
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.chart-container-box {
+  height: 240px;
+  position: relative;
+}
+
+/* Pro Tip Ticker */
+.pro-tip-banner {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.15), rgba(16, 185, 129, 0.15));
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: var(--radius-md);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: #e2e8f0;
+}
+
+.pro-tip-banner strong {
+  color: #38bdf8;
+}
+
+/* Prediction History & Export Row */
+.history-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.action-btn-group {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-secondary {
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.82rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background: rgba(51, 65, 85, 0.9);
+  border-color: var(--border-active);
+}
+
+/* Modal for API Configuration */
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.modal-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-dialog {
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  width: 90%;
+  max-width: 520px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.modal-header h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.modal-close:hover {
+  color: white;
+}
+
+.api-instructions {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  line-height: 1.45;
+}
+
+.api-instructions a {
+  color: #38bdf8;
+  text-decoration: underline;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* History Modal / Drawer list */
+.history-item {
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.history-item:hover {
+  background: rgba(59, 130, 246, 0.15);
+}
+
+/* Animations */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+@keyframes pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.7); }
+  70% { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(249, 115, 22, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toast {
+  background: #1e293b;
+  color: white;
+  border: 1px solid var(--border-color);
+  padding: 12px 18px;
+  border-radius: var(--radius-md);
+  font-size: 0.86rem;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: slideIn 0.3s ease;
+}
+
+.toast.toast-success { border-color: var(--primary); }
+.toast.toast-error { border-color: var(--danger); }
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+</style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Navbar Header -->
+    <header class="navbar">
+      <div class="brand-wrapper">
+        <div class="brand-icon">🚦</div>
+        <div class="brand-title">
+          <h1>Smart Traffic & Congestion Predictor</h1>
+          <p>AI-Powered Urban Mobility & Corridor Intelligence for Dhaka City</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="dhaka-clock-badge">
+          <div class="pulse-dot"></div>
+          <span id="dhakaLiveTime">Dhaka (BST): --:--:--</span>
+        </div>
+
+        <button id="openApiSettingsBtn" class="api-status-btn" title="Configure Google Gemini API Key">
+          <span>⚙️ API Engine:</span>
+          <span id="engineStatusBadge" class="engine-pill fallback-active">Dhaka Heuristic</span>
+        </button>
+
+        <button id="viewHistoryBtn" class="api-status-btn" title="View Recent Search History">
+          <span>📋 History (<span id="historyCountBadge">0</span>)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid">
+      
+      <!-- Left Column: Input Form -->
+      <section class="form-section">
+        <div class="glass-card">
+          <div class="card-header">
+            <div>
+              <h2><span>🗺️</span> Trip Corridor Setup</h2>
+              <p class="card-subtitle">Configure departure route and environmental conditions</p>
+            </div>
+          </div>
+
+          <!-- Quick Corridor Presets -->
+          <div class="presets-strip">
+            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Popular Dhaka Corridors:</label>
+            <div class="preset-pills">
+              <button class="preset-chip" data-from="uttara" data-to="motijheel">Uttara ⇄ Motijheel</button>
+              <button class="preset-chip" data-from="farmgate" data-to="gulshan1">Farmgate ⇄ Gulshan 1</button>
+              <button class="preset-chip" data-from="mirpur10" data-to="dhanmondi27">Mirpur 10 ⇄ Dhanmondi</button>
+              <button class="preset-chip" data-from="dhanmondi32" data-to="motijheel">Dhanmondi ⇄ Motijheel</button>
+              <button class="preset-chip" data-from="banani" data-to="motijheel">Banani ⇄ Motijheel</button>
+            </div>
+          </div>
+
+          <form id="trafficPredictForm">
+            <!-- Origin Location -->
+            <div class="form-group">
+              <label for="originSelect">Origin Corridor / Landmark (যাত্রা শুরুর স্থান)</label>
+              <div class="select-wrapper">
+                <select id="originSelect" required>
+                  <option value="" disabled>Select Starting Point...</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Swap Corridors Button -->
+            <div class="corridor-swap-container">
+              <button type="button" id="swapCorridorBtn" class="swap-btn" title="Swap Origin & Destination">
+                ⇄
+              </button>
+            </div>
+
+            <!-- Destination Location -->
+            <div class="form-group">
+              <label for="destSelect">Destination Corridor / Hub (গন্তব্যস্থল)</label>
+              <div class="select-wrapper">
+                <select id="destSelect" required>
+                  <option value="" disabled>Select Destination...</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Time & Day Row -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="departureTimeInput">Departure Time (সময়)</label>
+                <input type="time" id="departureTimeInput" value="09:00" required>
+              </div>
+
+              <div class="form-group">
+                <label for="dayOfWeekSelect">Day of Week (বার)</label>
+                <select id="dayOfWeekSelect" required>
+                  <option value="sunday" selected>Sunday (রবিবার)</option>
+                  <option value="monday">Monday (সোমবার)</option>
+                  <option value="tuesday">Tuesday (মঙ্গলবার)</option>
+                  <option value="wednesday">Wednesday (বুধবার)</option>
+                  <option value="thursday">Thursday (বৃহস্পতিবার - Weekend Exodus)</option>
+                  <option value="friday">Friday (শুক্রবার - Jummah/Weekend)</option>
+                  <option value="saturday">Saturday (শনিবার - Semi-Weekend)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Weather & Vehicle Row -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="weatherSelect">Weather Condition (আবহাওয়া)</label>
+                <select id="weatherSelect" required>
+                  <option value="clear" selected>☀️ Clear / Sunny (স্বাভাবিক রোদ)</option>
+                  <option value="light_rain">🌧️ Light Rain / Drizzle (হালকা বৃষ্টি)</option>
+                  <option value="heavy_rain">⛈️ Monsoon Downpour (ভারী বর্ষণ / জলাবদ্ধতা)</option>
+                  <option value="fog">🌫️ Dense Winter Fog (ঘন কুয়াশা)</option>
+                  <option value="heatwave">🔥 Scorching Heatwave (তীব্র তাপদাহ)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="vehicleSelect">Vehicle Mode (যানবাহন)</label>
+                <select id="vehicleSelect" required>
+                  <option value="car" selected>🚗 Private Car / Uber / Sedan</option>
+                  <option value="cng">🛺 CNG Auto-rickshaw</option>
+                  <option value="bus">🚌 Public Bus / Shuttle</option>
+                  <option value="bike">🏍️ Motorbike / Pathao</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Dhaka Special Conditions / Hazard Toggles -->
+            <div class="special-conditions-box">
+              <div class="special-title">
+                <span>⚠️</span> Dhaka Real-time Traffic Factors
+              </div>
+              <div class="condition-toggle-grid">
+                <label class="toggle-item">
+                  <input type="checkbox" id="checkVip">
+                  <span>VIP / Protocol Route Alert</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="checkWaterlogging">
+                  <span>Severe Waterlogged Areas</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="checkRoadwork">
+                  <span>Road Excavation / Utility Work</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="checkSchoolHours">
+                  <span>School Peak Pick-up Hours</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Action Button -->
+            <button type="submit" id="predictBtn" class="predict-btn">
+              <span id="btnIcon">⚡</span>
+              <span id="btnText">Analyze & Predict Congestion</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Right Column: Predictions & Visualizations -->
+      <section class="results-container">
+        
+        <!-- Main Prediction Overview Card -->
+        <div class="glass-card" id="resultsCard">
+          <div class="card-header">
+            <div>
+              <h2 id="routeHeaderTitle"><span>📊</span> Predicted Traffic Analysis</h2>
+              <p class="card-subtitle" id="engineCreditNote">Dhaka Traffic Intelligence Engine</p>
+            </div>
+            <div id="statusBadgeContainer">
+              <span class="gauge-status-badge status-moderate" id="congestionBadge">Moderate Traffic</span>
+            </div>
+          </div>
+
+          <!-- Hero Speedometer & Stats -->
+          <div class="hero-metric-grid">
+            
+            <!-- Congestion Score Speedometer Gauge -->
+            <div class="gauge-wrapper">
+              <svg class="gauge-svg" viewBox="0 0 200 120">
+                <!-- Background Arc -->
+                <path class="gauge-bg" d="M 20 105 A 80 80 0 0 1 180 105" />
+                <!-- Dynamic Colored Fill Arc -->
+                <path id="gaugeFill" class="gauge-fill" d="M 20 105 A 80 80 0 0 1 180 105" />
+              </svg>
+              <div class="gauge-center-text">
+                <span class="gauge-score" id="scoreValue">5.5</span>
+                <span class="gauge-max">/ 10</span>
+              </div>
+              <div style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; font-weight: 700; margin-top: 4px;">
+                Congestion Index
+              </div>
+            </div>
+
+            <!-- Metrics Summary Grid -->
+            <div class="metrics-stat-grid">
+              <div class="stat-box">
+                <div class="stat-label">Estimated Travel Time</div>
+                <div class="stat-value" id="estDurationVal">45 mins</div>
+                <div class="stat-hint" id="baselineHint">Baseline: ~22 mins</div>
+              </div>
+
+              <div class="stat-box">
+                <div class="stat-label">Predicted Traffic Delay</div>
+                <div class="stat-value delay-highlight" id="delayVal">+23 mins</div>
+                <div class="stat-hint">Extra wait at signals</div>
+              </div>
+
+              <div class="stat-box">
+                <div class="stat-label">Commuter Stress Level</div>
+                <div class="stat-value" id="stressLevelVal" style="color: #fbbf24;">Medium</div>
+                <div class="stat-hint" id="distanceHint">Distance: ~12.5 km</div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Root Causes Breakdown -->
+          <div class="root-cause-section">
+            <div class="root-cause-title">
+              <span>🔍</span> Identified Bottlenecks & Root Causes (যানজটের মূল কারণ):
+            </div>
+            <ul class="root-cause-list" id="rootCausesList">
+              <li>High vehicular volume converging at central intersection signals</li>
+              <li>Bus lane obstruction and pedestrian road crossing delays</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Primary vs Alternative Route Cards -->
+        <div class="route-comparison-grid">
+          
+          <!-- Primary Route -->
+          <div class="route-card primary">
+            <div class="route-badge primary-tag">📍 Primary Corridor Route</div>
+            <div class="route-name" id="primaryRouteName">Airport Road → Mohakhali → Farmgate</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">Key Bottleneck Zones:</div>
+            <div class="chokepoint-chips" id="chokePointsChips">
+              <span class="choke-chip">Mohakhali Signal</span>
+              <span class="choke-chip">Bijoy Sarani</span>
+            </div>
+          </div>
+
+          <!-- Alternative Bypass Route -->
+          <div class="route-card alternative">
+            <div class="route-badge alt-tag">⚡ Recommended Alternative Bypass</div>
+            <div class="route-name" id="altRouteName">Expressway / Hatirjheel Connector</div>
+            <div class="route-time-saved" id="altTimeSavedBadge">
+              <span>⏱️ Expected Time Saved:</span>
+              <strong id="timeSavedVal">~18 mins</strong>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Dhaka Transit Smart Advisories (MRT-6 & Elevated Expressway) -->
+        <div class="transit-advisories-grid" id="transitAdvisoriesSection">
+          
+          <div class="transit-card mrt-theme" id="mrtCard">
+            <div class="transit-icon">🚇</div>
+            <div class="transit-body">
+              <h4 id="mrtTitle">Dhaka Metro Rail (MRT-6) Alternative</h4>
+              <p id="mrtDesc">Direct train bypasses all road congestion along Uttara ⇄ Mirpur ⇄ Farmgate ⇄ Motijheel in ~32 minutes.</p>
+            </div>
+          </div>
+
+          <div class="transit-card expressway-theme" id="expresswayCard">
+            <div class="transit-icon">🛣️</div>
+            <div class="transit-body">
+              <h4 id="expresswayTitle">Dhaka Elevated Expressway</h4>
+              <p id="expresswayDesc">Elevated bypass from Kawla to Farmgate/Indira Road saves 30-45 mins during peak hours (Toll: ৳80).</p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Dhaka Commuter Pro Tip -->
+        <div class="pro-tip-banner" id="proTipBanner">
+          <span style="font-size: 20px;">💡</span>
+          <div>
+            <strong>Dhaka Commuter Pro Tip:</strong>
+            <span id="proTipText">Departing 20 minutes before 9:00 AM avoids the Mohakhali-Farmgate gridlock peak.</span>
+          </div>
+        </div>
+
+        <!-- Interactive Dhaka Route Map -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div>
+              <h2><span>🗺️</span> Spatial Corridor Map & Bottleneck Visualizer</h2>
+              <p class="card-subtitle">Click any hub on the map to set starting or ending points</p>
+            </div>
+          </div>
+          <div class="map-container-box">
+            <div id="dhakaMap"></div>
+          </div>
+        </div>
+
+        <!-- 24-Hour Corridor Congestion Profile -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div>
+              <h2><span>📈</span> 24-Hour Corridor Congestion Forecast</h2>
+              <p class="card-subtitle">Hourly traffic severity curve with highlighted departure time</p>
+            </div>
+          </div>
+          <div class="chart-container-box">
+            <canvas id="trafficTrendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Action Bar: Export & History -->
+        <div class="history-bar">
+          <div style="font-size: 0.8rem; color: var(--text-dim);">
+            Updated with real-time Dhaka urban mobility heuristic weights & Gemini LLM reasoning.
+          </div>
+          <div class="action-btn-group">
+            <button class="btn-secondary" id="exportReportBtn">
+              <span>📥 Export Advisory</span>
+            </button>
+            <button class="btn-secondary" id="copyShareBtn">
+              <span>📋 Copy Summary</span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- API Key Configuration Modal -->
+  <div class="modal-backdrop" id="apiModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3><span>⚙️</span> Google Gemini API Settings</h3>
+        <button class="modal-close" id="closeApiModalBtn">&times;</button>
+      </div>
+
+      <div class="api-instructions">
+        Enter your <strong>Google Gemini API Key</strong> to enable AI-powered traffic reasoning and corridor analysis. Your key is stored securely in your browser's <code>localStorage</code>.
+        <br><br>
+        Don't have a key? Get one free at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+      </div>
+
+      <form id="apiConfigForm">
+        <div class="form-group">
+          <label for="geminiApiKeyInput">Gemini API Key</label>
+          <input type="text" id="geminiApiKeyInput" placeholder="AIzaSy..." autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label for="geminiModelSelect">Gemini Model</label>
+          <select id="geminiModelSelect">
+            <option value="gemini-2.0-flash" selected>Gemini 2.0 Flash (Fast & Recommended)</option>
+            <option value="gemini-1.5-pro">Gemini 1.5 Pro (Deep Reasoning)</option>
+          </select>
+        </div>
+
+        <div id="apiTestStatus" style="font-size: 0.82rem; margin-top: 8px;"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="testApiBtn">
+            <span>🧪 Test Connection</span>
+          </button>
+          <button type="submit" class="predict-btn" style="width: auto; padding: 8px 18px;">
+            <span>Save Settings</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Search History Modal -->
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3><span>📋</span> Recent Prediction History</h3>
+        <button class="modal-close" id="closeHistoryModalBtn">&times;</button>
+      </div>
+
+      <div id="historyListContainer" style="max-height: 360px; overflow-y: auto; margin-bottom: 16px;">
+        <!-- Filled dynamically -->
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button type="button" class="btn-secondary" id="clearHistoryBtn" style="color: #fca5a5;">
+          <span>🗑️ Clear History</span>
+        </button>
+        <button type="button" class="btn-secondary" id="closeHistoryModalFooterBtn">
+          <span>Close</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- App Modules -->
+  <script>
+/**
+ * Dhaka Traffic Corridors & Road Network Dataset
+ * Contains GPS coordinates, connectivity graph, choke points, 
+ * MRT-6 stations, and flood-prone/chokepoint hot spots.
+ */
+
+const DHAKA_LOCATIONS = {
+  "uttara": {
+    id: "uttara",
+    name: "Uttara (Sector 3/Airport Road)",
+    bengali: "উত্তরা",
+    coords: [23.8759, 90.3795],
+    zone: "North",
+    metroStation: "Uttara North / Center / South",
+    hasMetro: true,
+    riskFactors: ["Airport bottleneck", "House Building roundabout queue", "Toll plaza queue"],
+    baseTimeMultipliers: { morningPeak: 1.6, eveningPeak: 1.8, monsoonRain: 1.5 }
+  },
+  "airport": {
+    id: "airport",
+    name: "Hazrat Shahjalal Airport / Kawla",
+    bengali: "বিমানবন্দর",
+    coords: [23.8510, 90.4074],
+    zone: "North",
+    metroStation: "Airport (Upcoming) / Kawla Expressway Ramp",
+    hasExpresswayRamp: true,
+    riskFactors: ["Flight schedule rush", "BRT corridor construction remnants", "Expressway toll queue"],
+    baseTimeMultipliers: { morningPeak: 1.5, eveningPeak: 1.7, monsoonRain: 1.4 }
+  },
+  "kuril": {
+    id: "kuril",
+    name: "Kuril Flyover / 300 Feet Intersection",
+    bengali: "কুড়িল বিশ্বরোড",
+    coords: [23.8185, 90.4215],
+    zone: "North-East",
+    riskFactors: ["Purbachal connector merge", "Badda link road merging bottleneck", "Jaywalking near slip roads"],
+    baseTimeMultipliers: { morningPeak: 1.7, eveningPeak: 1.9, monsoonRain: 1.6 }
+  },
+  "banani": {
+    id: "banani",
+    name: "Banani (Chairman Bari / Kemal Ataturk)",
+    bengali: "বনানী",
+    coords: [23.7937, 90.4046],
+    zone: "Central-North",
+    hasExpresswayRamp: true,
+    riskFactors: ["Kemal Ataturk intersection signal", "VIP movement corridor", "School drop-off hours"],
+    baseTimeMultipliers: { morningPeak: 1.8, eveningPeak: 1.9, monsoonRain: 1.4 }
+  },
+  "gulshan1": {
+    id: "gulshan1",
+    name: "Gulshan-1 Circle & Link Road",
+    bengali: "গুলশান ১",
+    coords: [23.7788, 90.4172],
+    zone: "Diplomatic/Commercial",
+    riskFactors: ["Shooting Club bottleneck", "Badda-Link road spillover", "Office hour rush 6-8 PM"],
+    baseTimeMultipliers: { morningPeak: 1.7, eveningPeak: 2.1, monsoonRain: 1.7 }
+  },
+  "gulshan2": {
+    id: "gulshan2",
+    name: "Gulshan-2 Circle & Madani Avenue",
+    bengali: "গুলশান ২",
+    coords: [23.7925, 90.4152],
+    zone: "Diplomatic/Commercial",
+    riskFactors: ["Diplomatic security checks", "High volume corporate vehicles", "Circle roundabout choke"],
+    baseTimeMultipliers: { morningPeak: 1.6, eveningPeak: 1.9, monsoonRain: 1.4 }
+  },
+  "mohakhali": {
+    id: "mohakhali",
+    name: "Mohakhali (Flyover / Bus Terminal / Wireless)",
+    bengali: "মহাখালী",
+    coords: [23.7776, 90.4005],
+    zone: "Central",
+    hasExpresswayRamp: true,
+    riskFactors: ["Interdistrict bus terminal exit", "Flyover down-ramp bottleneck", "Rail crossing spillover", "ICDDR,B & TB gate jam"],
+    baseTimeMultipliers: { morningPeak: 2.2, eveningPeak: 2.4, monsoonRain: 2.0 }
+  },
+  "farmgate": {
+    id: "farmgate",
+    name: "Farmgate (Ananda / Khamarbari / Bijoy Sarani)",
+    bengali: "ফার্মগেট",
+    coords: [23.7570, 90.3888],
+    zone: "Central",
+    metroStation: "Farmgate MRT Station",
+    hasMetro: true,
+    hasExpresswayRamp: true,
+    riskFactors: ["Bijoy Sarani 4-phase traffic light", "Pedestrian foot-overbridge rush", "Coaching center traffic", "MRT passenger pickup congestion"],
+    baseTimeMultipliers: { morningPeak: 2.1, eveningPeak: 2.3, monsoonRain: 1.9 }
+  },
+  "dhanmondi27": {
+    id: "dhanmondi27",
+    name: "Dhanmondi 27 / Asad Gate / Rapa Plaza",
+    bengali: "ধানমন্ডি ২৭",
+    coords: [23.7562, 90.3734],
+    zone: "West",
+    riskFactors: ["Mirpur Road merge at Asad Gate", "School dispersal (St. Joseph/Scholastica)", "Shopping mall parking spill"],
+    baseTimeMultipliers: { morningPeak: 1.9, eveningPeak: 2.0, monsoonRain: 1.8 }
+  },
+  "dhanmondi32": {
+    id: "dhanmondi32",
+    name: "Dhanmondi 32 / Russell Square / Kalabagan",
+    bengali: "ধানমন্ডি ৩২",
+    coords: [23.7507, 90.3789],
+    zone: "West",
+    riskFactors: ["Russell Square 4-way intersection", "Dhanmondi Lake visitors", "VIP road entry blockage"],
+    baseTimeMultipliers: { morningPeak: 1.8, eveningPeak: 2.0, monsoonRain: 1.7 }
+  },
+  "sciencelab": {
+    id: "sciencelab",
+    name: "Science Lab / Nilkhet / New Market",
+    bengali: "সায়েন্স ল্যাব",
+    coords: [23.7388, 90.3828],
+    zone: "South-West",
+    riskFactors: ["Elephant Road shopping congestion", "Dhaka College student & bus movements", "Rickshaw high-density gridlock"],
+    baseTimeMultipliers: { morningPeak: 2.0, eveningPeak: 2.3, monsoonRain: 2.1 }
+  },
+  "shahbagh": {
+    id: "shahbagh",
+    name: "Shahbagh / Dhaka University / BSMMU",
+    bengali: "শাহবাগ",
+    coords: [23.7384, 90.3957],
+    zone: "Central-South",
+    metroStation: "Shahbagh MRT Station",
+    hasMetro: true,
+    riskFactors: ["Hospital ambulance entry routes", "Public gatherings / TSC student crowd", "Inter-district bus routes"],
+    baseTimeMultipliers: { morningPeak: 1.8, eveningPeak: 2.0, monsoonRain: 1.6 }
+  },
+  "motijheel": {
+    id: "motijheel",
+    name: "Motijheel / Shapla Chattar / Dilkusha",
+    bengali: "মতিঝিল",
+    coords: [23.7303, 90.4187],
+    zone: "Financial District",
+    metroStation: "Motijheel MRT Terminal",
+    hasMetro: true,
+    riskFactors: ["Morning banking hour rush (9-10:30 AM)", "Evening office exodus (5-7 PM)", "Dainik Bangla intersection choke"],
+    baseTimeMultipliers: { morningPeak: 2.2, eveningPeak: 2.3, monsoonRain: 1.8 }
+  },
+  "mirpur10": {
+    id: "mirpur10",
+    name: "Mirpur-10 / 11 / Roundabout",
+    bengali: "মিরপুর ১০",
+    coords: [23.8071, 90.3686],
+    zone: "North-West",
+    metroStation: "Mirpur 10 MRT Station",
+    hasMetro: true,
+    riskFactors: ["High density local bus boarding", "Roundabout bottleneck", "Garment worker shift shifts"],
+    baseTimeMultipliers: { morningPeak: 1.9, eveningPeak: 2.1, monsoonRain: 1.9 }
+  },
+  "kazipara": {
+    id: "kazipara",
+    name: "Kazipara / Shewrapara / Rokeya Sarani",
+    bengali: "কাজীপাড়া",
+    coords: [23.7915, 90.3734],
+    zone: "North-West",
+    metroStation: "Kazipara / Shewrapara MRT Stations",
+    hasMetro: true,
+    riskFactors: ["Severe monsoon waterlogging prone", "Single-lane squeeze around station exits", "Rickshaw and battery-rickshaw queues"],
+    baseTimeMultipliers: { morningPeak: 1.8, eveningPeak: 2.0, monsoonRain: 2.5 }
+  },
+  "badda": {
+    id: "badda",
+    name: "Middle Badda / Notun Bazar / Pragati Sarani",
+    bengali: "বাড্ডা",
+    coords: [23.7806, 90.4267],
+    zone: "East",
+    riskFactors: ["Pragati Sarani unorganized bus stops", "Construction & drainage works", "Hatirjheel eastern ramp congestion"],
+    baseTimeMultipliers: { morningPeak: 2.0, eveningPeak: 2.2, monsoonRain: 2.1 }
+  },
+  "rampura": {
+    id: "rampura",
+    name: "Rampura Bridge / Banasree / TV Center",
+    bengali: "রামপুরা",
+    coords: [23.7612, 90.4246],
+    zone: "East",
+    riskFactors: ["Rampura bridge narrow bottleneck", "Banasree exit block", "Hatirjheel expressway merge point"],
+    baseTimeMultipliers: { morningPeak: 2.1, eveningPeak: 2.4, monsoonRain: 2.2 }
+  },
+  "moghbazar": {
+    id: "moghbazar",
+    name: "Moghbazar / Mouchak / Malibagh",
+    bengali: "মগবাজার",
+    coords: [23.7495, 90.4042],
+    zone: "Central-East",
+    riskFactors: ["Complex 3-way flyover ramps", "Ground level railway level-crossing", "School & Coaching rush (Viqarunnisa / Ideal)"],
+    baseTimeMultipliers: { morningPeak: 2.0, eveningPeak: 2.2, monsoonRain: 1.9 }
+  },
+  "jatrabari": {
+    id: "jatrabari",
+    name: "Jatrabari / Sayedabad / Mayor Hanif Flyover",
+    bengali: "যাত্রাবাড়ী",
+    coords: [23.7118, 90.4342],
+    zone: "South-East",
+    riskFactors: ["Chittagong/Sylhet highway intercity buses", "Sayedabad bus terminal spill", "Hanif Flyover toll gate jam"],
+    baseTimeMultipliers: { morningPeak: 2.2, eveningPeak: 2.5, monsoonRain: 2.0 }
+  },
+  "gabtoli": {
+    id: "gabtoli",
+    name: "Gabtoli / Kalyanpur / Technical",
+    bengali: "গাবতলী",
+    coords: [23.7842, 90.3524],
+    zone: "West Gateway",
+    riskFactors: ["North Bengal long-route bus terminal", "Kalyanpur waterlogging hazard", "Cattle market / Truck movements"],
+    baseTimeMultipliers: { morningPeak: 1.8, eveningPeak: 2.1, monsoonRain: 2.0 }
+  },
+  "purbachal300ft": {
+    id: "purbachal300ft",
+    name: "300 Feet Expressway / Purbachal",
+    bengali: "৩০০ ফিট এক্সপ্রেসওয়ে",
+    coords: [23.8242, 90.4720],
+    zone: "North-East",
+    riskFactors: ["Weekend foodies rush (Fri-Sat 4-9 PM)", "High speed merge at Kuril"],
+    baseTimeMultipliers: { morningPeak: 1.2, eveningPeak: 1.4, monsoonRain: 1.2 }
+  }
+};
+
+/**
+ * Common Dhaka route corridors with base distances, typical non-traffic times,
+ * known bottlenecks, and Dhaka-smart bypasses (e.g. Hatirjheel, Elevated Expressway, MRT-6).
+ */
+const DHAKA_CORRIDORS = [
+  {
+    from: "uttara",
+    to: "motijheel",
+    baseDistanceKm: 19.5,
+    baseDurationMinutes: 38,
+    mrtAlternative: true,
+    mrtDurationMinutes: 32,
+    expresswayEligible: true,
+    expresswayTimeMinutes: 28,
+    primaryRouteName: "Airport Road → Mohakhali → Farmgate → Shahbagh → Motijheel",
+    alternativeRouteName: "Dhaka Elevated Expressway (Kawla to Farmgate) → Moghbazar Flyover → Motijheel",
+    chokePoints: ["Mohakhali Wireless", "Farmgate Khamarbari", "Shahbagh Intersection", "Dainik Bangla"],
+    expresswayDetails: "Toll ~৳80 for Car/SUV. Saves ~35-50 mins during rush hours."
+  },
+  {
+    from: "uttara",
+    to: "gulshan2",
+    baseDistanceKm: 12.0,
+    baseDurationMinutes: 24,
+    expresswayEligible: true,
+    expresswayTimeMinutes: 18,
+    primaryRouteName: "Airport Road → Banani Kemal Ataturk → Gulshan 2",
+    alternativeRouteName: "Expressway to Banani ramp OR Kuril 300ft → Madani Avenue → Gulshan 2",
+    chokePoints: ["Airport Roundabout", "Chairman Bari U-Turn", "Kemal Ataturk Intersection"]
+  },
+  {
+    from: "mirpur10",
+    to: "motijheel",
+    baseDistanceKm: 14.2,
+    baseDurationMinutes: 32,
+    mrtAlternative: true,
+    mrtDurationMinutes: 24,
+    primaryRouteName: "Begum Rokeya Sarani → Farmgate → Shahbagh → Motijheel",
+    alternativeRouteName: "MRT-6 Metro Rail (Direct 24 mins) OR Mirpur 1 → Technical → Manik Mia Ave → Moghbazar",
+    chokePoints: ["Kazipara/Shewrapara", "Bijoy Sarani Signal", "Paltan Intersection"],
+    rainVulnerability: "High (Rokeya Sarani Kazipara prone to 1-2 ft water accumulation)"
+  },
+  {
+    from: "farmgate",
+    to: "gulshan1",
+    baseDistanceKm: 5.5,
+    baseDurationMinutes: 15,
+    primaryRouteName: "Bijoy Sarani → Mohakhali Flyover → Wireless Gate → Gulshan 1",
+    alternativeRouteName: "Bijoy Sarani → Prime Minister Office bypass → Banani Bridge → Gulshan 2 → Gulshan 1",
+    chokePoints: ["Bijoy Sarani Signal", "Mohakhali Wireless Signal", "Gulshan 1 Shooting Club Gate"]
+  },
+  {
+    from: "dhanmondi27",
+    to: "gulshan2",
+    baseDistanceKm: 8.5,
+    baseDurationMinutes: 22,
+    primaryRouteName: "Asad Gate → Manik Mia Ave → Farmgate → Mohakhali → Banani → Gulshan 2",
+    alternativeRouteName: "Dhanmondi 27 → Manik Mia Ave → Tejgaon Link Road → Hatirjheel Ring Road → Police Plaza Ramp",
+    chokePoints: ["Asad Gate Signal", "Mohakhali Flyover entry", "Kemal Ataturk Ave"],
+    proTip: "Use Hatirjheel bypass to skip Mohakhali Flyover congestion."
+  },
+  {
+    from: "dhanmondi32",
+    to: "motijheel",
+    baseDistanceKm: 6.8,
+    baseDurationMinutes: 18,
+    primaryRouteName: "Russell Square → Science Lab → Katabon → Shahbagh → Press Club → Motijheel",
+    alternativeRouteName: "Dhanmondi 32 → Kalabagan → Panthapath → Sonargaon → Moghbazar Flyover → Kakrail → Motijheel",
+    chokePoints: ["Science Lab Intersection", "Shahbagh", "Kadam Foara / Press Club"]
+  },
+  {
+    from: "mirpur10",
+    to: "dhanmondi27",
+    baseDistanceKm: 7.8,
+    baseDurationMinutes: 20,
+    primaryRouteName: "Rokeya Sarani → Agargaon → Asad Gate → Dhanmondi 27",
+    alternativeRouteName: "Mirpur 10 → Mirpur 1 → Sony Cinema → Technical → Shyamoli → Kalyanpur → Ring Road → Dhanmondi 27",
+    chokePoints: ["Agargaon Roundabout", "Asad Gate / St. Joseph School Choke"]
+  },
+  {
+    from: "mohakhali",
+    to: "motijheel",
+    baseDistanceKm: 8.0,
+    baseDurationMinutes: 20,
+    mrtAlternative: true,
+    mrtDurationMinutes: 18,
+    primaryRouteName: "Mohakhali → Tejgaon Industrial Area → Moghbazar Flyover → Kakrail → Motijheel",
+    alternativeRouteName: "Expressway Ramp near Farmgate → Indira Road → Hatirjheel South Exit → Segunbagicha",
+    chokePoints: ["Moghbazar Level Crossing / Flyover Merge", "Kakrail Mosque Intersection", "GPO Chokepoint"]
+  },
+  {
+    from: "banani",
+    to: "motijheel",
+    baseDistanceKm: 11.2,
+    baseDurationMinutes: 26,
+    expresswayEligible: true,
+    expresswayTimeMinutes: 20,
+    primaryRouteName: "Banani → Mohakhali → Farmgate → Shahbagh → Motijheel",
+    alternativeRouteName: "Elevated Expressway (Banani Ramp) → Farmgate Ramp → Moghbazar Flyover → Dilkusha",
+    chokePoints: ["Mohakhali Bus Terminal exit", "Bijoy Sarani", "Shahbagh"]
+  },
+  {
+    from: "kuril",
+    to: "dhanmondi27",
+    baseDistanceKm: 13.5,
+    baseDurationMinutes: 30,
+    primaryRouteName: "Kuril → Banani → Mohakhali → Farmgate → Asad Gate → Dhanmondi 27",
+    alternativeRouteName: "Kuril → Pragati Sarani → Hatirjheel Expressway link → Tejgaon → Manik Mia Ave",
+    chokePoints: ["Kuril Intersection", "Mohakhali", "Asad Gate"]
+  },
+  {
+    from: "badda",
+    to: "farmgate",
+    baseDistanceKm: 6.2,
+    baseDurationMinutes: 18,
+    primaryRouteName: "Badda Link Road → Hatirjheel Ring Road → Modhubag → Tejgaon → Farmgate",
+    alternativeRouteName: "Notun Bazar → Gulshan 1 → Mohakhali → Farmgate",
+    chokePoints: ["Badda Link Road bottleneck", "Tejgaon Channel Gate"]
+  },
+  {
+    from: "rampura",
+    to: "sciencelab",
+    baseDistanceKm: 8.2,
+    baseDurationMinutes: 24,
+    primaryRouteName: "Rampura Bridge → Malibagh → Mouchak Flyover → Banglamotor → Science Lab",
+    alternativeRouteName: "Rampura Bridge → Hatirjheel → Sonargaon Hotel bypass → Panthapath → Science Lab",
+    chokePoints: ["Rampura Bridge", "Mouchak Signal", "Panthapath Signal / Bashundhara City"]
+  },
+  {
+    from: "jatrabari",
+    to: "farmgate",
+    baseDistanceKm: 10.5,
+    baseDurationMinutes: 28,
+    primaryRouteName: "Hanif Flyover → Sayedabad → Motijheel → Kakrail → Moghbazar → Farmgate",
+    alternativeRouteName: "Hanif Flyover (Palashi exit) → Dhaka University → Shahbagh → Farmgate",
+    chokePoints: ["Hanif Flyover Down-Ramp", "Sayedabad Crossing", "Moghbazar"]
+  },
+  {
+    from: "gabtoli",
+    to: "motijheel",
+    baseDistanceKm: 14.5,
+    baseDurationMinutes: 36,
+    primaryRouteName: "Gabtoli → Shyamoli → Asad Gate → Farmgate → Shahbagh → Motijheel",
+    alternativeRouteName: "Gabtoli → Beribadh Road → Lalbagh Fort → Babubazar → Motijheel",
+    chokePoints: ["Kalyanpur Bus Stand", "Asad Gate", "Shahbagh"]
+  }
+];
+
+/**
+ * Weather multiplier presets
+ */
+const WEATHER_IMPACTS = {
+  "clear": {
+    label: "Clear / Sunny",
+    bengali: "পরিষ্কার রোদ",
+    delayMultiplier: 1.0,
+    description: "Standard road conditions. Regular peak patterns apply."
+  },
+  "light_rain": {
+    label: "Light Drizzle / Rain",
+    bengali: "হালকা বৃষ্টি",
+    delayMultiplier: 1.35,
+    description: "Slippery roads, slow-moving rickshaws, and early congestion buildup."
+  },
+  "heavy_rain": {
+    label: "Monsoon Downpour (Heavy Rain)",
+    bengali: "ভারী বর্ষণ / জলাবদ্ধতা",
+    delayMultiplier: 1.85,
+    description: "Severe waterlogging risk at Kazipara, Shantinagar, and Malibagh. Rickshaws halt under flyovers. Extreme delays expected."
+  },
+  "fog": {
+    label: "Dense Winter Fog",
+    bengali: "ঘন কুয়াশা",
+    delayMultiplier: 1.25,
+    description: "Reduced visibility on Airport Road and 300 Feet expressway. Highway bus delays."
+  },
+  "heatwave": {
+    label: "Scorching Heatwave (38°C+)",
+    bengali: "তীব্র তাপদাহ",
+    delayMultiplier: 1.1,
+    description: "Reduced manual rickshaw density, CNG cooling breakdowns, high AC usage slowdowns."
+  }
+};
+
+/**
+ * Time slot presets with Dhaka peak hour classifications
+ */
+const TIME_SLOTS = [
+  { id: "08:00", label: "08:00 AM (Morning Office / School Rush Peak)", type: "peak_morning", multiplier: 1.8 },
+  { id: "09:30", label: "09:30 AM (Extreme Morning Commercial Peak)", type: "peak_morning", multiplier: 2.1 },
+  { id: "11:30", label: "11:30 AM (Midday Moderate Flow)", type: "off_peak", multiplier: 1.2 },
+  { id: "13:30", label: "01:30 PM (School Dispersal & Shift Rush)", type: "school_rush", multiplier: 1.6 },
+  { id: "15:30", label: "03:30 PM (Pre-Evening Traffic Buildup)", type: "moderate", multiplier: 1.3 },
+  { id: "17:30", label: "05:30 PM (Early Evening Corporate Exodus)", type: "peak_evening", multiplier: 2.0 },
+  { id: "19:00", label: "07:00 PM (Heavy Evening Gridlock Peak)", type: "peak_evening", multiplier: 2.3 },
+  { id: "21:30", label: "09:30 PM (Interdistrict Cargo / Bus Influx)", type: "moderate", multiplier: 1.4 },
+  { id: "23:30", label: "11:30 PM (Night Clearance / Open Corridors)", type: "night", multiplier: 0.9 }
+];
+
+/**
+ * Days of the week in Dhaka context
+ */
+const DHAKA_DAYS = [
+  { id: "sunday", label: "Sunday (Start of Workweek - Heavy Morning Rush)", multiplier: 1.2 },
+  { id: "monday", label: "Monday (Standard Busy Weekday)", multiplier: 1.1 },
+  { id: "tuesday", label: "Tuesday (Standard Busy Weekday)", multiplier: 1.1 },
+  { id: "wednesday", label: "Wednesday (Midweek High Traffic)", multiplier: 1.15 },
+  { id: "thursday", label: "Thursday (Extreme Evening Exodus to Highways)", multiplier: 1.45 },
+  { id: "friday", label: "Friday (Jummah Rush 12-2 PM & Evening Outing Rush)", multiplier: 0.75 },
+  { id: "saturday", label: "Saturday (Partial Weekend - Moderate Traffic)", multiplier: 0.85 }
+];
+
+// Export to window for browser access
+if (typeof window !== "undefined") {
+  window.DHAKA_LOCATIONS = DHAKA_LOCATIONS;
+  window.DHAKA_CORRIDORS = DHAKA_CORRIDORS;
+  window.WEATHER_IMPACTS = WEATHER_IMPACTS;
+  window.TIME_SLOTS = TIME_SLOTS;
+  window.DHAKA_DAYS = DHAKA_DAYS;
+}
+
+</script>
+  <script>
+/**
+ * Dhaka Traffic Heuristic Fallback Engine
+ * Accurately models real-world Dhaka traffic patterns when Gemini API is offline or unconfigured.
+ */
+
+class DhakaTrafficPredictor {
+  constructor() {
+    this.locations = window.DHAKA_LOCATIONS || {};
+    this.corridors = window.DHAKA_CORRIDORS || [];
+    this.weatherImpacts = window.WEATHER_IMPACTS || {};
+    this.days = window.DHAKA_DAYS || [];
+  }
+
+  /**
+   * Calculate distance between two coordinates in km using Haversine formula
+   */
+  calculateDistanceKm(coords1, coords2) {
+    const R = 6371; // Earth radius in km
+    const lat1 = coords1[0] * Math.PI / 180;
+    const lat2 = coords2[0] * Math.PI / 180;
+    const dLat = (coords2[0] - coords1[0]) * Math.PI / 180;
+    const dLon = (coords2[1] - coords1[1]) * Math.PI / 180;
+
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(lat1) * Math.cos(lat2) *
+              Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return +(R * c * 1.35).toFixed(1); // 1.35 road winding factor in Dhaka urban grid
+  }
+
+  /**
+   * Get hour multiplier (0-23) in Dhaka city context
+   */
+  getTimeFactor(timeString) {
+    let hour = 9;
+    let minute = 0;
+
+    if (timeString) {
+      const parts = timeString.split(":");
+      hour = parseInt(parts[0], 10);
+      minute = parts[1] ? parseInt(parts[1], 10) : 0;
+    }
+
+    const timeVal = hour + (minute / 60);
+
+    // Dhaka Hourly Traffic Curve
+    if (timeVal >= 8.0 && timeVal <= 10.5) {
+      // Morning rush peak (Office, school, banking)
+      return 2.2 - Math.abs(timeVal - 9.25) * 0.4;
+    } else if (timeVal > 10.5 && timeVal < 13.0) {
+      // Post-morning moderate flow
+      return 1.35;
+    } else if (timeVal >= 13.0 && timeVal <= 15.0) {
+      // School dispersal / afternoon commercial rush
+      return 1.65;
+    } else if (timeVal > 15.0 && timeVal < 17.0) {
+      // Pre-evening buildup
+      return 1.45;
+    } else if (timeVal >= 17.0 && timeVal <= 21.0) {
+      // Extreme evening gridlock peak
+      return 2.4 - Math.abs(timeVal - 19.0) * 0.35;
+    } else if (timeVal > 21.0 && timeVal <= 23.0) {
+      // Inter-district truck/bus influx
+      return 1.4;
+    } else {
+      // Late night & early morning clearance
+      return 0.85;
+    }
+  }
+
+  /**
+   * Predict traffic congestion and route analysis
+   */
+  predict(inputs) {
+    const {
+      originId,
+      destinationId,
+      departureTime = "09:00",
+      dayOfWeek = "sunday",
+      weather = "clear",
+      vehicleType = "car",
+      specialConditions = {}
+    } = inputs;
+
+    const origin = this.locations[originId] || { name: originId, coords: [23.8103, 90.4125], riskFactors: [] };
+    const destination = this.locations[destinationId] || { name: destinationId, coords: [23.7388, 90.3828], riskFactors: [] };
+
+    // 1. Find pre-defined corridor match or compute synthetic route
+    const corridorMatch = this.corridors.find(c => 
+      (c.from === originId && c.to === destinationId) ||
+      (c.from === destinationId && c.to === originId)
+    );
+
+    const distanceKm = corridorMatch 
+      ? corridorMatch.baseDistanceKm 
+      : this.calculateDistanceKm(origin.coords, destination.coords);
+
+    // Base free-flow travel speed in Dhaka
+    let baseSpeedKmh = 24; // typical Dhaka smooth cruising speed
+    if (vehicleType === "cng") baseSpeedKmh = 20;
+    if (vehicleType === "bus") baseSpeedKmh = 16;
+    if (vehicleType === "bike") baseSpeedKmh = 28;
+
+    const baselineDurationMinutes = corridorMatch 
+      ? corridorMatch.baseDurationMinutes 
+      : Math.round((distanceKm / baseSpeedKmh) * 60);
+
+    // 2. Compute Multipliers
+    const timeFactor = this.getTimeFactor(departureTime);
+
+    const dayObj = this.days.find(d => d.id === dayOfWeek) || { multiplier: 1.1 };
+    let dayFactor = dayObj.multiplier;
+    // Thursday evening special rush
+    const hour = parseInt(departureTime.split(":")[0], 10);
+    if (dayOfWeek === "thursday" && hour >= 16 && hour <= 21) {
+      dayFactor += 0.35;
+    }
+    // Friday Jummah rush
+    if (dayOfWeek === "friday" && hour >= 12 && hour <= 14) {
+      dayFactor = 1.3;
+    }
+
+    const weatherObj = this.weatherImpacts[weather] || { delayMultiplier: 1.0 };
+    let weatherFactor = weatherObj.delayMultiplier;
+
+    // Special Condition boosts
+    let conditionBoost = 0;
+    const rootCauses = [];
+
+    if (specialConditions.vipMovement) {
+      conditionBoost += 0.4;
+      rootCauses.push("VIP / VVIP Motorcade Protocol on main thoroughfares (Bijoy Sarani / Airport Rd / Shahbagh)");
+    }
+    if (specialConditions.waterlogging || weather === "heavy_rain") {
+      conditionBoost += 0.5;
+      rootCauses.push("Waterlogging & Drainage overflow causing lane submergence (Rokeya Sarani, Kazipara, Malibagh)");
+    }
+    if (specialConditions.roadwork) {
+      conditionBoost += 0.3;
+      rootCauses.push("Ongoing utility excavation, flyover maintenance, or road divider repairs");
+    }
+    if (specialConditions.schoolHours || (hour >= 12 && hour <= 14)) {
+      conditionBoost += 0.25;
+      rootCauses.push("Concentrated school pickup/drop-off vehicle lines near English Medium / Public schools");
+    }
+
+    // Include location-specific risk factors
+    if (origin.riskFactors && origin.riskFactors.length > 0) {
+      rootCauses.push(`${origin.name}: ${origin.riskFactors[0]}`);
+    }
+    if (destination.riskFactors && destination.riskFactors.length > 0) {
+      rootCauses.push(`${destination.name}: ${destination.riskFactors[0]}`);
+    }
+    if (rootCauses.length === 0) {
+      rootCauses.push("High vehicle volume and uncoordinated intersection signal cycles");
+      rootCauses.push("Rickshaw and unorganized public bus stopping near choke points");
+    }
+
+    // 3. Overall Multiplier & Congestion Score (1-10)
+    const combinedMultiplier = (timeFactor * 0.5) + (dayFactor * 0.25) + (weatherFactor * 0.25) + conditionBoost;
+    
+    // Scale to Congestion Score 1 to 10
+    let rawScore = Math.round(combinedMultiplier * 4.2);
+    if (rawScore > 10) rawScore = 10;
+    if (rawScore < 1) rawScore = 1;
+    const congestionScore = rawScore;
+
+    // 4. Delay & Estimated Travel Time
+    const estimatedDurationMinutes = Math.round(baselineDurationMinutes * (combinedMultiplier * 1.15));
+    const delayMinutes = Math.max(0, estimatedDurationMinutes - baselineDurationMinutes);
+
+    // 5. Congestion Level Label & Badge
+    let congestionLevel = "Moderate";
+    let statusClass = "status-moderate";
+    let stressLevel = "Medium";
+    if (congestionScore <= 3) {
+      congestionLevel = "Smooth Flow (সবুজ সংকেত)";
+      statusClass = "status-low";
+      stressLevel = "Low";
+    } else if (congestionScore <= 6) {
+      congestionLevel = "Moderate Traffic (মাঝারি জ্যাম)";
+      statusClass = "status-moderate";
+      stressLevel = "Medium";
+    } else if (congestionScore <= 8) {
+      congestionLevel = "Heavy Congestion (তীব্র যানজট)";
+      statusClass = "status-heavy";
+      stressLevel = "High";
+    } else {
+      congestionLevel = "Severe Gridlock (অচলাবস্থা / তীব্র জ্যাম)";
+      statusClass = "status-severe";
+      stressLevel = "Extreme / Severe";
+    }
+
+    // 6. Alternative Route & Dhaka Smart Tips
+    let primaryRoute = corridorMatch ? corridorMatch.primaryRouteName : `${origin.name} → Central Arterial Road → ${destination.name}`;
+    let alternativeRoute = corridorMatch ? corridorMatch.alternativeRouteName : `Bypass via Outer Ring Road / Hatirjheel Expressway Connector to ${destination.name}`;
+    let altTimeMinutes = Math.round(estimatedDurationMinutes * 0.72);
+    let altTimeSavedMinutes = Math.max(6, estimatedDurationMinutes - altTimeMinutes);
+
+    // Dhaka Metro MRT-6 Suggestion
+    let mrtAdvisory = null;
+    if ((origin.hasMetro || destination.hasMetro) || (corridorMatch && corridorMatch.mrtAlternative)) {
+      mrtAdvisory = {
+        available: true,
+        title: "Dhaka Metro MRT-6 Recommended Alternative",
+        bengaliTitle: "ঢাকা মেট্রোরেল MRT-6 বিকল্প",
+        message: `MRT-6 connects Uttara to Motijheel through Mirpur, Agargaon, Farmgate, and Shahbagh in ~32 minutes unaffected by road traffic.`,
+        estimatedMrtTime: corridorMatch && corridorMatch.mrtDurationMinutes ? `${corridorMatch.mrtDurationMinutes} mins` : "20-30 mins"
+      };
+    }
+
+    // Dhaka Elevated Expressway Suggestion
+    let expresswayAdvisory = null;
+    if (corridorMatch && corridorMatch.expresswayEligible) {
+      expresswayAdvisory = {
+        available: true,
+        title: "Dhaka Elevated Expressway Bypass",
+        toll: "Car/Microbus: ৳80",
+        estimatedTime: `${corridorMatch.expresswayTimeMinutes || 20} mins`,
+        details: corridorMatch.expresswayDetails || "Take the Elevated Expressway ramp to bypass Airport Rd and Mohakhali gridlock."
+      };
+    }
+
+    // 7. 24-Hour Congestion Curve for Charts
+    const hourlyCongestionTrend = this.generate24HourTrend(inputs, combinedMultiplier);
+
+    return {
+      success: true,
+      engine: "Dhaka Heuristic Engine (Fallback Mode)",
+      origin: origin.name,
+      originCoords: origin.coords,
+      destination: destination.name,
+      destinationCoords: destination.coords,
+      distanceKm: distanceKm,
+      baselineDurationMinutes: baselineDurationMinutes,
+      estimatedDurationMinutes: estimatedDurationMinutes,
+      delayMinutes: delayMinutes,
+      congestionScore: congestionScore,
+      congestionLevel: congestionLevel,
+      statusClass: statusClass,
+      stressLevel: stressLevel,
+      departureTime: departureTime,
+      dayOfWeek: dayOfWeek,
+      weather: weatherObj.label,
+      rootCauses: rootCauses,
+      primaryRoute: primaryRoute,
+      chokePoints: corridorMatch ? corridorMatch.chokePoints : ["Central Intersection Signal", "Pedestrian Crossing"],
+      alternativeRoute: alternativeRoute,
+      altDurationMinutes: altTimeMinutes,
+      altTimeSavedMinutes: altTimeSavedMinutes,
+      mrtAdvisory: mrtAdvisory,
+      expresswayAdvisory: expresswayAdvisory,
+      hourlyCongestionTrend: hourlyCongestionTrend
+    };
+  }
+
+  /**
+   * Generate 24-hour congestion scores for corridor visualization
+   */
+  generate24HourTrend(inputs, baseCombined) {
+    const hours = [];
+    for (let h = 0; h < 24; h++) {
+      const timeStr = `${h.toString().padStart(2, '0')}:00`;
+      const factor = this.getTimeFactor(timeStr);
+      let score = Math.round(factor * 3.8);
+      if (inputs.dayOfWeek === "friday") {
+        if (h >= 12 && h <= 14) score = 6;
+        else if (h >= 17 && h <= 21) score = 7;
+        else score = Math.max(1, score - 3);
+      }
+      if (inputs.weather === "heavy_rain") score = Math.min(10, score + 2);
+      if (score > 10) score = 10;
+      if (score < 1) score = 1;
+
+      hours.push({
+        hour: h,
+        label: `${h % 12 === 0 ? 12 : h % 12} ${h >= 12 ? 'PM' : 'AM'}`,
+        score: score
+      });
+    }
+    return hours;
+  }
+}
+
+if (typeof window !== "undefined") {
+  window.DhakaTrafficPredictor = DhakaTrafficPredictor;
+}
+
+</script>
+  <script>
+/**
+ * Google Gemini API Integration for Dhaka Traffic Prediction
+ * Leverages LLM reasoning with deep Dhaka domain context, structured JSON output,
+ * and seamless fallback handling.
+ */
+
+class GeminiTrafficService {
+  constructor() {
+    this.storageKey = "dhaka_gemini_api_key";
+    this.modelStorageKey = "dhaka_gemini_model";
+    this.defaultModel = "gemini-3.6-flash";
+  }
+
+  getApiKey() {
+    return "AQ.Ab8RN6K9ibCshzthOO44b6Jlrq-IFxo3QDk-nQK94holhdTM7A";
+  }
+
+  setApiKey(key) {
+    if (key && key.trim()) {
+      localStorage.setItem(this.storageKey, key.trim());
+    } else {
+      localStorage.removeItem(this.storageKey);
+    }
+  }
+
+  getSelectedModel() {
+    return "gemini-3.6-flash";
+  }
+
+  setSelectedModel(model) {
+    localStorage.setItem(this.modelStorageKey, model);
+  }
+
+  hasApiKey() {
+    const key = this.getApiKey();
+    return Boolean(key && key.length > 10);
+  }
+
+  /**
+   * Test API key validity with a lightweight prompt
+   */
+  async testApiKey(apiKey) {
+    const model = this.getSelectedModel();
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [{ text: "Respond only with the word 'VALID' if you receive this." }]
+          }
+        ]
+      })
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData?.error?.message || `API Error: ${response.status} ${response.statusText}`);
+    }
+
+    return true;
+  }
+
+  /**
+   * Generate Traffic Prediction using Gemini AI
+   */
+  async predictTraffic(inputs, fallbackPredictor) {
+    const apiKey = this.getApiKey();
+    
+    // If no API key is provided or it is still the placeholder, transparently use the fallback predictor
+    if (!apiKey || apiKey === "YOUR_ACTUAL_GEMINI_API_KEY_HERE") {
+      const result = fallbackPredictor.predict(inputs);
+      result.isAiGenerated = false;
+      result.engineNote = "Generated via Dhaka Heuristic Model (No Gemini API Key provided)";
+      return result;
+    }
+
+    const model = this.getSelectedModel();
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+    const prompt = this.buildPrompt(inputs);
+
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.2,
+            topK: 40,
+            topP: 0.95,
+            responseMimeType: "application/json"
+          }
+        })
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => ({}));
+        const message = errorBody?.error?.message || `HTTP ${response.status}: ${response.statusText}`;
+        console.warn("Gemini API call failed, switching to Fallback Engine:", message);
+        
+        const fallbackResult = fallbackPredictor.predict(inputs);
+        fallbackResult.isAiGenerated = false;
+        fallbackResult.apiError = message;
+        fallbackResult.engineNote = `Gemini API issue (${message.slice(0, 80)}...). Fallback heuristic model activated.`;
+        return fallbackResult;
+      }
+
+      const data = await response.json();
+      const textOutput = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (!textOutput) {
+        throw new Error("Empty response returned from Gemini API");
+      }
+
+      const parsedData = this.cleanAndParseJSON(textOutput);
+      const enrichedResult = this.normalizeAiResult(parsedData, inputs, fallbackPredictor);
+      enrichedResult.isAiGenerated = true;
+      enrichedResult.engine = `Google Gemini AI (${model})`;
+      return enrichedResult;
+
+    } catch (err) {
+      console.error("Gemini API Exception, using Fallback Engine:", err);
+      const fallbackResult = fallbackPredictor.predict(inputs);
+      fallbackResult.isAiGenerated = false;
+      fallbackResult.apiError = err.message;
+      fallbackResult.engineNote = `Offline or API Error: ${err.message}. Using built-in Dhaka model.`;
+      return fallbackResult;
+    }
+  }
+
+  /**
+   * Build detailed prompt with Dhaka urban geography instructions
+   */
+  buildPrompt(inputs) {
+    const {
+      originName,
+      destinationName,
+      departureTime,
+      dayOfWeek,
+      weather,
+      vehicleType,
+      specialConditions = {}
+    } = inputs;
+
+    return `
+You are the Chief Traffic Intelligence AI for Dhaka City, Bangladesh. You possess exhaustive, realistic domain expertise on Dhaka's traffic corridors, choke points, Flyovers (Mohakhali, Mayor Hanif, Moghbazar-Mouchak, Kuril), Dhaka Elevated Expressway (Kawla to Farmgate/Indira Road), Dhaka Metro MRT Line-6 (Uttara North to Motijheel), Hatirjheel bypasses, VIP motorcade protocol disruptions, school zones (Dhanmondi, Lalmatia, Banani), and monsoon waterlogging black spots (Rokeya Sarani Kazipara/Shewrapara, Shantinagar, Malibagh, Kalyanpur).
+
+Analyze the following trip in Dhaka:
+- Origin: "${originName}"
+- Destination: "${destinationName}"
+- Departure Time: "${departureTime}" (24-hour format)
+- Day of Week: "${dayOfWeek}"
+- Weather Condition: "${weather}"
+- Vehicle Type: "${vehicleType}"
+- Special Alerts:
+  * VIP/VVIP Movement Protocol: ${specialConditions.vipMovement ? "YES (Active security clearance on major corridors)" : "NO"}
+  * Waterlogged/Monsoon Submerged Roads: ${specialConditions.waterlogging ? "YES (Severe drainage chokes)" : "NO"}
+  * Active Roadwork / Excavation: ${specialConditions.roadwork ? "YES" : "NO"}
+  * School Dismissal / Rush: ${specialConditions.schoolHours ? "YES" : "NO"}
+
+Return a STRICT JSON response adhering exactly to this structure (no markdown fences, no explanatory preamble):
+{
+  "congestionScore": <INTEGER between 1 and 10, where 1=Free Flow, 5=Moderate Dhaka Slowdown, 8=Heavy Traffic, 10=Complete Gridlock/Deadlock>,
+  "congestionLevel": "<ONE of: 'Smooth Flow (সবুজ সংকেত)', 'Moderate Traffic (মাঝারি জ্যাম)', 'Heavy Congestion (তীব্র যানজট)', 'Severe Gridlock (অচলাবস্থা / তীব্র জ্যাম)'>",
+  "distanceKm": <Estimated distance in kilometers as FLOAT, e.g. 14.5>,
+  "baselineDurationMinutes": <Ideal free-flow travel time without traffic in minutes as INTEGER, e.g. 25>,
+  "estimatedDurationMinutes": <Realistic travel time in minutes with Dhaka congestion as INTEGER, e.g. 68>,
+  "delayMinutes": <Estimated delay in minutes (estimatedDurationMinutes - baselineDurationMinutes) as INTEGER, e.g. 43>,
+  "stressLevel": "<ONE of: 'Low', 'Medium', 'High', 'Extreme / Severe'>",
+  "rootCauses": [
+    "<Specific Dhaka root cause 1 with landmark names, e.g., 'Unsynchronized 4-phase traffic light at Bijoy Sarani intersection causing 25+ min queue'>",
+    "<Specific Dhaka root cause 2, e.g., 'Monsoon water accumulation on Rokeya Sarani near Kazipara forcing single-lane crawling'>",
+    "<Specific Dhaka root cause 3, e.g., 'Bottleneck at Mohakhali flyover down-ramp merging into Airport Road'>"
+  ],
+  "primaryRoute": "<Concise breakdown of standard primary route corridors with arrows, e.g. 'Airport Road → Banani → Mohakhali Flyover → Farmgate → Shahbagh → Motijheel'>",
+  "chokePoints": [
+    "<Specific chokepoint 1, e.g. 'Mohakhali Wireless Gate'>",
+    "<Specific chokepoint 2, e.g. 'Farmgate Khamarbari Signal'>",
+    "<Specific chokepoint 3, e.g. 'Shahbagh Hospital Intersection'>"
+  ],
+  "alternativeRoute": "<Smart alternative bypass route avoiding primary bottlenecks, e.g. 'Take Dhaka Elevated Expressway from Kawla to Farmgate ramp, then Moghbazar Flyover to Motijheel'>",
+  "altDurationMinutes": <Estimated travel time on alternative route in minutes as INTEGER, e.g. 38>,
+  "altTimeSavedMinutes": <Minutes saved taking the alternative route as INTEGER, e.g. 30>,
+  "dhakaProTip": "<Practical local advice for commuters, e.g., 'Leave 25 mins earlier or bypass Mohakhali via Hatirjheel Eastern Ramp to save ~20 mins'>",
+  "mrtAdvisory": {
+    "recommended": <true/false - true if trip is parallel or close to MRT-6 (Uttara, Mirpur, Agargaon, Farmgate, Shahbagh, Motijheel)>,
+    "tip": "<Concise MRT-6 tip with estimated metro time ~20-32 mins or 'MRT-6 not directly serving this corridor'>"
+  },
+  "expresswayAdvisory": {
+    "recommended": <true/false - true if connecting North (Airport/Uttara/Banani) to Central (Farmgate/Mohakhali)>,
+    "toll": "Car/SUV: ৳80",
+    "tip": "<Elevated Expressway advice with ramp recommendations>"
+  },
+  "hourlyCongestionScores": [
+    <24 integers between 1 and 10 representing congestion for each hour from 0:00 (index 0) to 23:00 (index 23) for this specific corridor>
+  ]
+}
+`.trim();
+  }
+
+  /**
+   * Helper to clean markdown code fences and parse JSON safely
+   */
+  cleanAndParseJSON(rawText) {
+    let clean = rawText.trim();
+    if (clean.startsWith("```json")) {
+      clean = clean.replace(/^```json/, "").replace(/```$/, "").trim();
+    } else if (clean.startsWith("```")) {
+      clean = clean.replace(/^```/, "").replace(/```$/, "").trim();
+    }
+    return JSON.parse(clean);
+  }
+
+  /**
+   * Normalize and fill any missing fields from AI response with sensible defaults
+   */
+  normalizeAiResult(aiData, inputs, fallbackPredictor) {
+    const origin = window.DHAKA_LOCATIONS?.[inputs.originId] || { coords: [23.8103, 90.4125], name: inputs.originName };
+    const destination = window.DHAKA_LOCATIONS?.[inputs.destinationId] || { coords: [23.7388, 90.3828], name: inputs.destinationName };
+
+    const score = Math.min(10, Math.max(1, Math.round(aiData.congestionScore || 6)));
+    let statusClass = "status-moderate";
+    if (score <= 3) statusClass = "status-low";
+    else if (score <= 6) statusClass = "status-moderate";
+    else if (score <= 8) statusClass = "status-heavy";
+    else statusClass = "status-severe";
+
+    // Format hourly scores if returned as 24 numbers
+    let hourlyCongestionTrend = [];
+    if (Array.isArray(aiData.hourlyCongestionScores) && aiData.hourlyCongestionScores.length === 24) {
+      hourlyCongestionTrend = aiData.hourlyCongestionScores.map((sc, h) => ({
+        hour: h,
+        label: `${h % 12 === 0 ? 12 : h % 12} ${h >= 12 ? 'PM' : 'AM'}`,
+        score: Math.min(10, Math.max(1, Math.round(sc)))
+      }));
+    } else {
+      hourlyCongestionTrend = fallbackPredictor.generate24HourTrend(inputs, 1.5);
+    }
+
+    return {
+      success: true,
+      origin: inputs.originName,
+      originCoords: origin.coords,
+      destination: inputs.destinationName,
+      destinationCoords: destination.coords,
+      distanceKm: aiData.distanceKm || fallbackPredictor.calculateDistanceKm(origin.coords, destination.coords),
+      baselineDurationMinutes: aiData.baselineDurationMinutes || 25,
+      estimatedDurationMinutes: aiData.estimatedDurationMinutes || 55,
+      delayMinutes: aiData.delayMinutes || Math.max(0, (aiData.estimatedDurationMinutes || 55) - (aiData.baselineDurationMinutes || 25)),
+      congestionScore: score,
+      congestionLevel: aiData.congestionLevel || "Moderate Traffic (মাঝারি জ্যাম)",
+      statusClass: statusClass,
+      stressLevel: aiData.stressLevel || "Medium",
+      departureTime: inputs.departureTime,
+      dayOfWeek: inputs.dayOfWeek,
+      weather: inputs.weatherLabel || inputs.weather,
+      rootCauses: Array.isArray(aiData.rootCauses) && aiData.rootCauses.length ? aiData.rootCauses : ["Heavy vehicular density", "Signal delays"],
+      primaryRoute: aiData.primaryRoute || `${inputs.originName} → Central Corridor → ${inputs.destinationName}`,
+      chokePoints: Array.isArray(aiData.chokePoints) && aiData.chokePoints.length ? aiData.chokePoints : ["Major Intersection Signal"],
+      alternativeRoute: aiData.alternativeRoute || "Outer bypass route / Hatirjheel expressway link",
+      altDurationMinutes: aiData.altDurationMinutes || Math.round((aiData.estimatedDurationMinutes || 55) * 0.75),
+      altTimeSavedMinutes: aiData.altTimeSavedMinutes || 15,
+      dhakaProTip: aiData.dhakaProTip || "Check live traffic updates before departure.",
+      mrtAdvisory: aiData.mrtAdvisory || null,
+      expresswayAdvisory: aiData.expresswayAdvisory || null,
+      hourlyCongestionTrend: hourlyCongestionTrend
+    };
+  }
+}
+
+if (typeof window !== "undefined") {
+  window.GeminiTrafficService = GeminiTrafficService;
+}
+
+</script>
+  <script>
+/**
+ * Dhaka Interactive Leaflet Map Visualizer
+ * Renders Dhaka corridors, MRT-6 line, Elevated Expressway,
+ * dynamic congestion heat routes, and choke point markers.
+ */
+
+class DhakaMapVisualizer {
+  constructor(mapContainerId) {
+    this.containerId = mapContainerId;
+    this.map = null;
+    this.routeLayers = [];
+    this.activeMarkers = [];
+    this.corridorOverlayGroup = null;
+    this.mrtLayer = null;
+    this.expresswayLayer = null;
+  }
+
+  /**
+   * Initialize Leaflet Map
+   */
+  init(onLocationSelect) {
+    const container = document.getElementById(this.containerId);
+    if (!container || typeof L === "undefined") {
+      console.warn("Leaflet or container not found for map init");
+      return;
+    }
+
+    // Dhaka Center Coordinates
+    this.map = L.map(this.containerId, {
+      center: [23.7850, 90.3950],
+      zoom: 12,
+      minZoom: 10,
+      maxZoom: 18,
+      zoomControl: true
+    });
+
+    // Dark sleek CartoDB map tiles
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(this.map);
+
+    this.corridorOverlayGroup = L.featureGroup().addTo(this.map);
+
+    // Add Transit Infrastructure Overlays (MRT-6 & Elevated Expressway)
+    this.drawInfrastructureOverlays();
+
+    // Render Hub Markers
+    this.renderDhakaHubMarkers(onLocationSelect);
+  }
+
+  /**
+   * Draw MRT-6 Line & Dhaka Elevated Expressway on Map
+   */
+  drawInfrastructureOverlays() {
+    // MRT-6 Metro Line (Uttara North -> Motijheel)
+    const mrt6Coordinates = [
+      [23.8759, 90.3795], // Uttara North
+      [23.8560, 90.3685], // Uttara South
+      [23.8340, 90.3645], // Pallabi
+      [23.8071, 90.3686], // Mirpur 10
+      [23.7915, 90.3734], // Kazipara
+      [23.7780, 90.3765], // Agargaon
+      [23.7570, 90.3888], // Farmgate
+      [23.7430, 90.3930], // Shahbagh
+      [23.7384, 90.3957], // Dhaka University
+      [23.7330, 90.4120], // Bangladesh Secretariat
+      [23.7303, 90.4187]  // Motijheel
+    ];
+
+    this.mrtLayer = L.polyline(mrt6Coordinates, {
+      color: "#059669",
+      weight: 4,
+      opacity: 0.7,
+      dashArray: "6, 6"
+    }).addTo(this.map);
+    this.mrtLayer.bindTooltip("🚇 Dhaka Metro MRT Line-6 (Operational)", { permanent: false, sticky: true });
+
+    // Dhaka Elevated Expressway (Kawla/Airport -> Banani -> Mohakhali -> Farmgate)
+    const expresswayCoords = [
+      [23.8550, 90.4100], // Kawla
+      [23.8200, 90.4080], // Kuril ramp
+      [23.7950, 90.4050], // Banani ramp
+      [23.7780, 90.4000], // Mohakhali
+      [23.7565, 90.3905]  // Farmgate / Indira Road
+    ];
+
+    this.expresswayLayer = L.polyline(expresswayCoords, {
+      color: "#0284c7",
+      weight: 5,
+      opacity: 0.85
+    }).addTo(this.map);
+    this.expresswayLayer.bindTooltip("🛣️ Dhaka Elevated Expressway (Kawla to Farmgate)", { permanent: false, sticky: true });
+  }
+
+  /**
+   * Render clickable hubs across Dhaka
+   */
+  renderDhakaHubMarkers(onSelect) {
+    const locations = window.DHAKA_LOCATIONS || {};
+    Object.values(locations).forEach(loc => {
+      const circleMarker = L.circleMarker(loc.coords, {
+        radius: 6,
+        fillColor: "#3b82f6",
+        color: "#ffffff",
+        weight: 1.5,
+        opacity: 1,
+        fillOpacity: 0.8
+      }).addTo(this.map);
+
+      let tooltipHtml = `
+        <div style="font-family: inherit; font-size: 12px; line-height: 1.3;">
+          <strong style="color: #1e3a8a;">${loc.name}</strong><br/>
+          <span style="color: #64748b;">${loc.bengali || ""}</span><br/>
+          <span style="font-size: 10px; color: #0284c7;">Zone: ${loc.zone}</span>
+        </div>
+      `;
+
+      circleMarker.bindTooltip(tooltipHtml, { permanent: false, direction: 'top' });
+
+      circleMarker.on("click", () => {
+        if (typeof onSelect === "function") {
+          onSelect(loc);
+        }
+      });
+    });
+  }
+
+  /**
+   * Render Predicted Route and Congestion Heatmap
+   */
+  drawRoute(predictionResult) {
+    if (!this.map) return;
+
+    // Clear previous route elements
+    this.clearRoutes();
+
+    const { originCoords, destinationCoords, congestionScore, chokePoints, origin, destination } = predictionResult;
+    if (!originCoords || !destinationCoords) return;
+
+    // 1. Color according to congestion score
+    let routeColor = "#10b981"; // Low (1-3)
+    if (congestionScore >= 4 && congestionScore <= 6) routeColor = "#f59e0b"; // Moderate
+    if (congestionScore >= 7 && congestionScore <= 8) routeColor = "#f97316"; // Heavy
+    if (congestionScore >= 9) routeColor = "#ef4444"; // Severe Gridlock
+
+    // 2. Generate smooth multi-segment path between Origin and Destination
+    const waypoints = this.generateWaypoints(originCoords, destinationCoords);
+
+    // Primary route polyline
+    const primaryPolyline = L.polyline(waypoints, {
+      color: routeColor,
+      weight: 7,
+      opacity: 0.9,
+      lineCap: "round",
+      lineJoin: "round"
+    }).addTo(this.map);
+
+    // Route glow effect
+    const routeGlow = L.polyline(waypoints, {
+      color: routeColor,
+      weight: 12,
+      opacity: 0.25,
+      lineCap: "round"
+    }).addTo(this.map);
+
+    this.routeLayers.push(primaryPolyline, routeGlow);
+
+    // Alternative Route Polyline (Dashed Violet)
+    const altWaypoints = this.generateAlternativeWaypoints(waypoints);
+    const altPolyline = L.polyline(altWaypoints, {
+      color: "#8b5cf6",
+      weight: 4,
+      dashArray: "8, 8",
+      opacity: 0.85
+    }).addTo(this.map);
+    altPolyline.bindTooltip("⚡ Suggested Alternative Bypass Route", { sticky: true });
+    this.routeLayers.push(altPolyline);
+
+    // 3. Custom Origin & Destination Markers
+    const originIcon = L.divIcon({
+      className: 'custom-map-icon',
+      html: `<div style="background-color:#10b981; color:white; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; font-weight:bold; border:3px solid white; box-shadow:0 3px 8px rgba(0,0,0,0.3); font-size:14px;">A</div>`,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16]
+    });
+
+    const destIcon = L.divIcon({
+      className: 'custom-map-icon',
+      html: `<div style="background-color:#ef4444; color:white; border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; font-weight:bold; border:3px solid white; box-shadow:0 3px 8px rgba(0,0,0,0.3); font-size:14px;">B</div>`,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16]
+    });
+
+    const startMarker = L.marker(originCoords, { icon: originIcon }).addTo(this.map)
+      .bindPopup(`<strong>Origin:</strong> ${origin}<br><span style="color:#059669;">Trip Start Point</span>`);
+    const endMarker = L.marker(destinationCoords, { icon: destIcon }).addTo(this.map)
+      .bindPopup(`<strong>Destination:</strong> ${destination}<br><span style="color:#dc2626;">Trip End Point</span>`);
+
+    this.activeMarkers.push(startMarker, endMarker);
+
+    // 4. Bottleneck / Chokepoint Hazard markers along route
+    if (waypoints.length > 2) {
+      const midPoint = waypoints[Math.floor(waypoints.length / 2)];
+      const chokeIcon = L.divIcon({
+        className: 'choke-hazard-icon',
+        html: `<div style="background-color:#f97316; color:white; border-radius:50%; width:24px; height:24px; display:flex; align-items:center; justify-content:center; font-size:12px; border:2px solid white; box-shadow:0 2px 6px rgba(0,0,0,0.25); animation: pulse 1.8s infinite;">⚠️</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+
+      const chokeText = Array.isArray(chokePoints) && chokePoints.length > 0 ? chokePoints[0] : "Major Chokepoint";
+      const chokeMarker = L.marker(midPoint, { icon: chokeIcon }).addTo(this.map)
+        .bindTooltip(`⚠️ Bottleneck Zone: ${chokeText}`, { permanent: false });
+      this.activeMarkers.push(chokeMarker);
+    }
+
+    // 5. Fit bounds to comfortably display the full route
+    const bounds = L.latLngBounds([originCoords, destinationCoords, ...waypoints]);
+    this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+  }
+
+  /**
+   * Generate intermediate waypoints simulating Dhaka road bends
+   */
+  generateWaypoints(start, end) {
+    const lat1 = start[0], lon1 = start[1];
+    const lat2 = end[0], lon2 = end[1];
+
+    // Mid point with urban curve
+    const midLat = (lat1 + lat2) / 2;
+    const midLon = (lon1 + lon2) / 2;
+    
+    // Add realistic Dhaka road deflection (either east via Hatirjheel/Pragati or west via Mirpur/Rokeya)
+    const deltaLon = (lon2 - lon1) * 0.15;
+    const wp1 = [lat1 + (lat2 - lat1) * 0.33, lon1 + (lon2 - lon1) * 0.33 + deltaLon];
+    const wp2 = [lat1 + (lat2 - lat1) * 0.66, lon1 + (lon2 - lon1) * 0.66 - deltaLon];
+
+    return [start, wp1, wp2, end];
+  }
+
+  /**
+   * Generate alternative bypass route waypoints
+   */
+  generateAlternativeWaypoints(primaryWaypoints) {
+    return primaryWaypoints.map((pt, idx) => {
+      if (idx === 0 || idx === primaryWaypoints.length - 1) return pt;
+      // Bend alternative path outward by 0.012 degrees (~1.3 km bypass)
+      return [pt[0] + 0.005, pt[1] + 0.014];
+    });
+  }
+
+  /**
+   * Clear active route lines and pins
+   */
+  clearRoutes() {
+    this.routeLayers.forEach(layer => this.map.removeLayer(layer));
+    this.routeLayers = [];
+    this.activeMarkers.forEach(marker => this.map.removeLayer(marker));
+    this.activeMarkers = [];
+  }
+}
+
+if (typeof window !== "undefined") {
+  window.DhakaMapVisualizer = DhakaMapVisualizer;
+}
+
+</script>
+  <script>
+/**
+ * Dhaka Traffic Trend Visualizer using Chart.js
+ * Renders 24-Hour corridor congestion profile with peak-hour highlights.
+ */
+
+class DhakaTrafficCharts {
+  constructor(canvasId) {
+    this.canvasId = canvasId;
+    this.chart = null;
+  }
+
+  /**
+   * Render or update 24-hour congestion profile
+   */
+  renderTrendChart(hourlyData, selectedDepartureTime = "09:00") {
+    const canvas = document.getElementById(this.canvasId);
+    if (!canvas || typeof Chart === "undefined") {
+      console.warn("Chart.js or canvas not found for traffic chart");
+      return;
+    }
+
+    const ctx = canvas.getContext("2d");
+    const selectedHour = parseInt(selectedDepartureTime.split(":")[0], 10) || 9;
+
+    const labels = hourlyData.map(d => d.label);
+    const scores = hourlyData.map(d => d.score);
+
+    // Color code points based on congestion level
+    const pointBackgroundColors = hourlyData.map((d, index) => {
+      if (index === selectedHour) return "#ec4899"; // Highlight selected departure hour in vivid pink/magenta
+      if (d.score <= 3) return "#10b981"; // Emerald
+      if (d.score <= 6) return "#f59e0b"; // Amber
+      if (d.score <= 8) return "#f97316"; // Orange
+      return "#ef4444"; // Red
+    });
+
+    const pointRadii = hourlyData.map((d, index) => (index === selectedHour ? 8 : 4));
+
+    // Gradient Fill for Line
+    const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+    gradient.addColorStop(0, "rgba(239, 68, 68, 0.45)");
+    gradient.addColorStop(0.5, "rgba(245, 158, 11, 0.25)");
+    gradient.addColorStop(1, "rgba(16, 185, 129, 0.05)");
+
+    if (this.chart) {
+      this.chart.destroy();
+    }
+
+    this.chart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: "Predicted Congestion Score (1-10)",
+            data: scores,
+            fill: true,
+            backgroundColor: gradient,
+            borderColor: "#3b82f6",
+            borderWidth: 3,
+            tension: 0.4,
+            pointBackgroundColor: pointBackgroundColors,
+            pointBorderColor: "#ffffff",
+            pointBorderWidth: 2,
+            pointRadius: pointRadii,
+            pointHoverRadius: 9
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: "index",
+          intersect: false
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            backgroundColor: "rgba(15, 23, 42, 0.9)",
+            titleColor: "#93c5fd",
+            bodyColor: "#f8fafc",
+            borderColor: "rgba(255, 255, 255, 0.1)",
+            borderWidth: 1,
+            padding: 12,
+            displayColors: false,
+            callbacks: {
+              title: (items) => `Time: ${items[0].label}`,
+              label: (item) => {
+                const val = item.raw;
+                let advice = "Smooth flow";
+                if (val >= 4 && val <= 6) advice = "Moderate city traffic";
+                if (val >= 7 && val <= 8) advice = "Heavy rush hour congestion";
+                if (val >= 9) advice = "Severe Gridlock - Avoid if possible";
+                return [`Congestion Score: ${val} / 10`, `Traffic Status: ${advice}`];
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: {
+              color: "rgba(226, 232, 240, 0.15)",
+              drawBorder: false
+            },
+            ticks: {
+              color: "#94a3b8",
+              font: { size: 11 },
+              maxRotation: 45
+            }
+          },
+          y: {
+            min: 0,
+            max: 10,
+            grid: {
+              color: "rgba(226, 232, 240, 0.15)",
+              drawBorder: false
+            },
+            ticks: {
+              color: "#94a3b8",
+              stepSize: 2,
+              callback: (value) => {
+                if (value === 2) return "2 (Low)";
+                if (value === 6) return "6 (Med)";
+                if (value === 10) return "10 (Gridlock)";
+                return value;
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+}
+
+if (typeof window !== "undefined") {
+  window.DhakaTrafficCharts = DhakaTrafficCharts;
+}
+
+</script>
+  <script>
+/**
+ * Main Application Controller for Smart Traffic & Congestion Predictor for Dhaka
+ */
+
+document.addEventListener("DOMContentLoaded", () => {
+  // 1. Initialize Services and Visualizers
+  const fallbackPredictor = new DhakaTrafficPredictor();
+  const geminiService = new GeminiTrafficService();
+  const mapVisualizer = new DhakaMapVisualizer("dhakaMap");
+  const chartVisualizer = new DhakaTrafficCharts("trafficTrendChart");
+
+  let currentPrediction = null;
+  const HISTORY_STORAGE_KEY = "dhaka_traffic_history";
+
+  // 2. DOM Elements
+  const originSelect = document.getElementById("originSelect");
+  const destSelect = document.getElementById("destSelect");
+  const departureTimeInput = document.getElementById("departureTimeInput");
+  const dayOfWeekSelect = document.getElementById("dayOfWeekSelect");
+  const weatherSelect = document.getElementById("weatherSelect");
+  const vehicleSelect = document.getElementById("vehicleSelect");
+  const checkVip = document.getElementById("checkVip");
+  const checkWaterlogging = document.getElementById("checkWaterlogging");
+  const checkRoadwork = document.getElementById("checkRoadwork");
+  const checkSchoolHours = document.getElementById("checkSchoolHours");
+  const predictForm = document.getElementById("trafficPredictForm");
+  const predictBtn = document.getElementById("predictBtn");
+  const btnIcon = document.getElementById("btnIcon");
+  const btnText = document.getElementById("btnText");
+  const swapCorridorBtn = document.getElementById("swapCorridorBtn");
+
+  // Output Elements
+  const resultsCard = document.getElementById("resultsCard");
+  const routeHeaderTitle = document.getElementById("routeHeaderTitle");
+  const engineCreditNote = document.getElementById("engineCreditNote");
+  const congestionBadge = document.getElementById("congestionBadge");
+  const scoreValue = document.getElementById("scoreValue");
+  const gaugeFill = document.getElementById("gaugeFill");
+  const estDurationVal = document.getElementById("estDurationVal");
+  const baselineHint = document.getElementById("baselineHint");
+  const delayVal = document.getElementById("delayVal");
+  const stressLevelVal = document.getElementById("stressLevelVal");
+  const distanceHint = document.getElementById("distanceHint");
+  const rootCausesList = document.getElementById("rootCausesList");
+  const primaryRouteName = document.getElementById("primaryRouteName");
+  const chokePointsChips = document.getElementById("chokePointsChips");
+  const altRouteName = document.getElementById("altRouteName");
+  const timeSavedVal = document.getElementById("timeSavedVal");
+  const proTipText = document.getElementById("proTipText");
+  const mrtCard = document.getElementById("mrtCard");
+  const mrtTitle = document.getElementById("mrtTitle");
+  const mrtDesc = document.getElementById("mrtDesc");
+  const expresswayCard = document.getElementById("expresswayCard");
+  const expresswayTitle = document.getElementById("expresswayTitle");
+  const expresswayDesc = document.getElementById("expresswayDesc");
+
+  // Badges & Actions
+  const dhakaLiveTime = document.getElementById("dhakaLiveTime");
+  const engineStatusBadge = document.getElementById("engineStatusBadge");
+  const historyCountBadge = document.getElementById("historyCountBadge");
+  const exportReportBtn = document.getElementById("exportReportBtn");
+  const copyShareBtn = document.getElementById("copyShareBtn");
+
+  // Modals
+  const apiModal = document.getElementById("apiModal");
+  const openApiSettingsBtn = document.getElementById("openApiSettingsBtn");
+  const closeApiModalBtn = document.getElementById("closeApiModalBtn");
+  const apiConfigForm = document.getElementById("apiConfigForm");
+  const geminiApiKeyInput = document.getElementById("geminiApiKeyInput");
+  const geminiModelSelect = document.getElementById("geminiModelSelect");
+  const testApiBtn = document.getElementById("testApiBtn");
+  const apiTestStatus = document.getElementById("apiTestStatus");
+
+  const historyModal = document.getElementById("historyModal");
+  const viewHistoryBtn = document.getElementById("viewHistoryBtn");
+  const closeHistoryModalBtn = document.getElementById("closeHistoryModalBtn");
+  const closeHistoryModalFooterBtn = document.getElementById("closeHistoryModalFooterBtn");
+  const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+  const historyListContainer = document.getElementById("historyListContainer");
+
+  // 3. Populate Origin & Destination Selects
+  function populateLocationDropdowns() {
+    const locations = window.DHAKA_LOCATIONS || {};
+    const sorted = Object.values(locations).sort((a, b) => a.name.localeCompare(b.name));
+
+    originSelect.innerHTML = '<option value="" disabled>Select Starting Point (যাত্রার শুরু)...</option>';
+    destSelect.innerHTML = '<option value="" disabled>Select Destination (গন্তব্যস্থল)...</option>';
+
+    sorted.forEach(loc => {
+      const optOrigin = document.createElement("option");
+      optOrigin.value = loc.id;
+      optOrigin.textContent = `${loc.name} (${loc.bengali || loc.zone})`;
+      originSelect.appendChild(optOrigin);
+
+      const optDest = document.createElement("option");
+      optDest.value = loc.id;
+      optDest.textContent = `${loc.name} (${loc.bengali || loc.zone})`;
+      destSelect.appendChild(optDest);
+    });
+
+    // Default Selection: Uttara to Motijheel
+    originSelect.value = "uttara";
+    destSelect.value = "motijheel";
+  }
+
+  // 4. Update BST Live Clock
+  function startDhakaClock() {
+    function updateClock() {
+      // Dhaka is UTC+6
+      const now = new Date();
+      const utcTime = now.getTime() + (now.getTimezoneOffset() * 60000);
+      const dhakaTime = new Date(utcTime + (3600000 * 6));
+      
+      const timeStr = dhakaTime.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      dhakaLiveTime.textContent = `Dhaka BST: ${timeStr}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+  }
+
+  // 5. Update Engine Status Badge
+  function updateEngineStatus() {
+    if (geminiService.hasApiKey()) {
+      engineStatusBadge.textContent = "Gemini AI Active";
+      engineStatusBadge.className = "engine-pill ai-active";
+    } else {
+      engineStatusBadge.textContent = "Dhaka Heuristic Engine";
+      engineStatusBadge.className = "engine-pill fallback-active";
+    }
+  }
+
+  // 6. Map Selection Handler
+  function handleMapLocationSelect(location) {
+    if (!originSelect.value || (originSelect.value && destSelect.value)) {
+      originSelect.value = location.id;
+      showToast(`Selected "${location.name}" as Starting Point (A)`, "info");
+    } else {
+      destSelect.value = location.id;
+      showToast(`Selected "${location.name}" as Destination (B)`, "info");
+    }
+  }
+
+  // 7. Update History Badge
+  function updateHistoryCount() {
+    const history = getHistory();
+    historyCountBadge.textContent = history.length;
+  }
+
+  function getHistory() {
+    try {
+      return JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || "[]");
+    } catch {
+      return [];
+    }
+  }
+
+  function saveToHistory(item) {
+    let history = getHistory();
+    // Prepend and keep max 15
+    history = [item, ...history.filter(h => !(h.originId === item.originId && h.destinationId === item.destinationId && h.departureTime === item.departureTime))].slice(0, 15);
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
+    updateHistoryCount();
+  }
+
+  // 8. Gauge SVG animation
+  function updateGauge(score) {
+    scoreValue.textContent = score.toFixed(1);
+    // Arc circumference is ~283 for radius 80 semi-circle
+    const maxDash = 283;
+    const offset = maxDash - ((score / 10) * maxDash);
+    gaugeFill.style.strokeDashoffset = offset;
+
+    // Color interpolation for gauge fill
+    if (score <= 3) {
+      gaugeFill.style.stroke = "#10b981"; // Emerald
+    } else if (score <= 6) {
+      gaugeFill.style.stroke = "#f59e0b"; // Amber
+    } else if (score <= 8) {
+      gaugeFill.style.stroke = "#f97316"; // Orange
+    } else {
+      gaugeFill.style.stroke = "#ef4444"; // Crimson
+    }
+  }
+
+  // 9. Render Prediction Results on Dashboard
+  function displayPredictionResults(result) {
+    currentPrediction = result;
+
+    // 1. Header & Engine Note
+    routeHeaderTitle.innerHTML = `<span>📊</span> ${result.origin} ➔ ${result.destination}`;
+    engineCreditNote.textContent = result.engineNote || `Powered by ${result.engine || "Dhaka Traffic Heuristic Engine"}`;
+
+    // 2. Congestion Status Badge
+    congestionBadge.textContent = result.congestionLevel;
+    congestionBadge.className = `gauge-status-badge ${result.statusClass || "status-moderate"}`;
+
+    // 3. Gauge
+    updateGauge(result.congestionScore);
+
+    // 4. Metrics
+    estDurationVal.textContent = `${result.estimatedDurationMinutes} mins`;
+    baselineHint.textContent = `Baseline (No Jam): ~${result.baselineDurationMinutes} mins`;
+    delayVal.textContent = result.delayMinutes > 0 ? `+${result.delayMinutes} mins` : "On Time";
+    stressLevelVal.textContent = result.stressLevel;
+    distanceHint.textContent = `Distance: ~${result.distanceKm} km`;
+
+    // Stress Level Color
+    if (result.stressLevel === "Low") stressLevelVal.style.color = "#34d399";
+    else if (result.stressLevel === "Medium") stressLevelVal.style.color = "#fbbf24";
+    else if (result.stressLevel === "High") stressLevelVal.style.color = "#fb923c";
+    else stressLevelVal.style.color = "#f87171";
+
+    // 5. Root Causes List
+    rootCausesList.innerHTML = "";
+    (result.rootCauses || []).forEach(rc => {
+      const li = document.createElement("li");
+      li.textContent = rc;
+      rootCausesList.appendChild(li);
+    });
+
+    // 6. Primary & Alternative Routes
+    primaryRouteName.textContent = result.primaryRoute || `${result.origin} → ${result.destination}`;
+    chokePointsChips.innerHTML = "";
+    (result.chokePoints || []).forEach(cp => {
+      const chip = document.createElement("span");
+      chip.className = "choke-chip";
+      chip.textContent = `⚠️ ${cp}`;
+      chokePointsChips.appendChild(chip);
+    });
+
+    altRouteName.textContent = result.alternativeRoute || "Outer bypass route";
+    timeSavedVal.textContent = `~${result.altTimeSavedMinutes || 15} mins faster`;
+
+    // 7. Dhaka Transit Advisories (MRT-6 / Expressway)
+    if (result.mrtAdvisory && result.mrtAdvisory.available) {
+      mrtCard.style.display = "flex";
+      mrtTitle.textContent = result.mrtAdvisory.title || "Dhaka Metro Rail MRT-6 Alternative";
+      mrtDesc.textContent = result.mrtAdvisory.message || result.mrtAdvisory.tip || "Direct metro link connects your corridor smoothly.";
+    } else if (result.mrtAdvisory && result.mrtAdvisory.recommended) {
+      mrtCard.style.display = "flex";
+      mrtTitle.textContent = "🚇 MRT-6 Metro Rail Advisory";
+      mrtDesc.textContent = result.mrtAdvisory.tip;
+    } else {
+      mrtCard.style.display = "none";
+    }
+
+    if (result.expresswayAdvisory && (result.expresswayAdvisory.available || result.expresswayAdvisory.recommended)) {
+      expresswayCard.style.display = "flex";
+      expresswayTitle.textContent = result.expresswayAdvisory.title || "Dhaka Elevated Expressway";
+      expresswayDesc.textContent = result.expresswayAdvisory.details || result.expresswayAdvisory.tip || "Expressway ramp bypass recommended.";
+    } else {
+      expresswayCard.style.display = "none";
+    }
+
+    // 8. Pro Tip
+    if (result.dhakaProTip) {
+      proTipText.textContent = result.dhakaProTip;
+    } else {
+      proTipText.textContent = result.congestionScore >= 7 
+        ? "Heavy congestion predicted. Consider taking Dhaka Metro MRT-6 or delaying departure by 30 mins."
+        : "Moderate flow detected. Main arterial roads are functioning within standard transit thresholds.";
+    }
+
+    // 9. Render Map Route
+    mapVisualizer.drawRoute(result);
+
+    // 10. Render Chart
+    if (result.hourlyCongestionTrend) {
+      chartVisualizer.renderTrendChart(result.hourlyCongestionTrend, result.departureTime);
+    }
+
+    // 11. Save search to history
+    saveToHistory({
+      originId: originSelect.value,
+      destinationId: destSelect.value,
+      origin: result.origin,
+      destination: result.destination,
+      departureTime: result.departureTime,
+      dayOfWeek: result.dayOfWeek,
+      score: result.congestionScore,
+      delay: result.delayMinutes,
+      date: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+    });
+  }
+
+  // 10. Main Run Prediction Handler
+  async function runPrediction() {
+    const originId = originSelect.value;
+    const destinationId = destSelect.value;
+
+    if (!originId || !destinationId) {
+      showToast("Please choose both Origin and Destination corridors.", "error");
+      return;
+    }
+
+    if (originId === destinationId) {
+      showToast("Origin and Destination cannot be the same location.", "error");
+      return;
+    }
+
+    const departureTime = departureTimeInput.value || "09:00";
+    const dayOfWeek = dayOfWeekSelect.value || "sunday";
+    const weather = weatherSelect.value || "clear";
+    const vehicleType = vehicleSelect.value || "car";
+
+    const specialConditions = {
+      vipMovement: checkVip.checked,
+      waterlogging: checkWaterlogging.checked,
+      roadwork: checkRoadwork.checked,
+      schoolHours: checkSchoolHours.checked
+    };
+
+    const originLoc = window.DHAKA_LOCATIONS?.[originId];
+    const destLoc = window.DHAKA_LOCATIONS?.[destinationId];
+
+    const inputData = {
+      originId,
+      destinationId,
+      originName: originLoc ? originLoc.name : originId,
+      destinationName: destLoc ? destLoc.name : destinationId,
+      departureTime,
+      dayOfWeek,
+      weather,
+      weatherLabel: weatherSelect.options[weatherSelect.selectedIndex].text,
+      vehicleType,
+      specialConditions
+    };
+
+    // UI Loading State
+    predictBtn.classList.add("loading");
+    btnIcon.innerHTML = `<div class="spinner"></div>`;
+    btnText.textContent = "Analyzing Dhaka Corridors...";
+
+    try {
+      const result = await geminiService.predictTraffic(inputData, fallbackPredictor);
+      displayPredictionResults(result);
+
+      if (result.isAiGenerated) {
+        showToast("AI Traffic Prediction Generated via Google Gemini!", "success");
+      } else if (result.apiError) {
+        showToast(`Using Dhaka Heuristic Engine (${result.apiError.slice(0, 45)}...)`, "info");
+      }
+    } catch (err) {
+      console.error("Prediction Error:", err);
+      // Fallback
+      const fallbackResult = fallbackPredictor.predict(inputData);
+      displayPredictionResults(fallbackResult);
+      showToast("Prediction rendered via Dhaka Fallback Heuristic Model.", "info");
+    } finally {
+      predictBtn.classList.remove("loading");
+      btnIcon.innerHTML = "⚡";
+      btnText.textContent = "Analyze & Predict Congestion";
+    }
+  }
+
+  // 11. Event Listeners
+  predictForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    runPrediction();
+  });
+
+  // Swap Corridors Button
+  swapCorridorBtn.addEventListener("click", () => {
+    const temp = originSelect.value;
+    originSelect.value = destSelect.value;
+    destSelect.value = temp;
+    runPrediction();
+  });
+
+  // Preset Corridor Chips
+  document.querySelectorAll(".preset-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const from = btn.getAttribute("data-from");
+      const to = btn.getAttribute("data-to");
+      if (from && to) {
+        originSelect.value = from;
+        destSelect.value = to;
+        runPrediction();
+      }
+    });
+  });
+
+  // API Modal Handlers
+  openApiSettingsBtn.addEventListener("click", () => {
+    const currentKey = geminiService.getApiKey();
+    geminiApiKeyInput.value = currentKey === "YOUR_ACTUAL_GEMINI_API_KEY_HERE" ? "" : currentKey;
+    geminiModelSelect.value = geminiService.getSelectedModel();
+    apiTestStatus.textContent = "";
+    apiModal.classList.add("open");
+  });
+
+  closeApiModalBtn.addEventListener("click", () => {
+    apiModal.classList.remove("open");
+  });
+
+  apiModal.addEventListener("click", (e) => {
+    if (e.target === apiModal) apiModal.classList.remove("open");
+  });
+
+  // Test API Key
+  testApiBtn.addEventListener("click", async () => {
+    const key = geminiApiKeyInput.value.trim();
+    if (!key) {
+      apiTestStatus.innerHTML = `<span style="color: #f87171;">⚠️ Please enter an API key to test.</span>`;
+      return;
+    }
+
+    testApiBtn.disabled = true;
+    apiTestStatus.innerHTML = `<span style="color: #93c5fd;">⏳ Connecting to Google Gemini API...</span>`;
+
+    try {
+      await geminiService.testApiKey(key);
+      apiTestStatus.innerHTML = `<span style="color: #34d399;">✅ API Key Verified Successfully! Model is ready.</span>`;
+    } catch (err) {
+      apiTestStatus.innerHTML = `<span style="color: #f87171;">❌ Connection Failed: ${err.message}</span>`;
+    } finally {
+      testApiBtn.disabled = false;
+    }
+  });
+
+  // Save API Settings
+  apiConfigForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const key = geminiApiKeyInput.value.trim();
+    const model = geminiModelSelect.value;
+
+    geminiService.setApiKey(key);
+    geminiService.setSelectedModel(model);
+    updateEngineStatus();
+    apiModal.classList.remove("open");
+
+    showToast(key ? "Gemini API Key Saved! AI Engine Activated." : "API Key Cleared. Switched to Fallback Mode.", "success");
+    runPrediction();
+  });
+
+  // History Modal Handlers
+  viewHistoryBtn.addEventListener("click", () => {
+    renderHistoryModal();
+    historyModal.classList.add("open");
+  });
+
+  closeHistoryModalBtn.addEventListener("click", () => historyModal.classList.remove("open"));
+  closeHistoryModalFooterBtn.addEventListener("click", () => historyModal.classList.remove("open"));
+  historyModal.addEventListener("click", (e) => {
+    if (e.target === historyModal) historyModal.classList.remove("open");
+  });
+
+  clearHistoryBtn.addEventListener("click", () => {
+    localStorage.removeItem(HISTORY_STORAGE_KEY);
+    renderHistoryModal();
+    updateHistoryCount();
+    showToast("History cleared.", "info");
+  });
+
+  function renderHistoryModal() {
+    const history = getHistory();
+    historyListContainer.innerHTML = "";
+
+    if (history.length === 0) {
+      historyListContainer.innerHTML = `<div style="text-align: center; color: var(--text-dim); padding: 24px;">No recent searches found.</div>`;
+      return;
+    }
+
+    history.forEach((h, index) => {
+      const item = document.createElement("div");
+      item.className = "history-item";
+      item.innerHTML = `
+        <div>
+          <strong style="color: #ffffff;">${h.origin} ➔ ${h.destination}</strong>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
+            ⏰ Time: ${h.departureTime} | Day: ${h.dayOfWeek} | Logged: ${h.date}
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <span class="engine-pill ${h.score >= 7 ? 'status-heavy' : 'status-moderate'}">Score ${h.score}/10</span>
+          <div style="font-size: 0.72rem; color: #f87171; margin-top: 4px;">+${h.delay}m delay</div>
+        </div>
+      `;
+
+      item.addEventListener("click", () => {
+        originSelect.value = h.originId;
+        destSelect.value = h.destinationId;
+        departureTimeInput.value = h.departureTime;
+        dayOfWeekSelect.value = h.dayOfWeek;
+        historyModal.classList.remove("open");
+        runPrediction();
+      });
+
+      historyListContainer.appendChild(item);
+    });
+  }
+
+  // Export / Share Handlers
+  copyShareBtn.addEventListener("click", () => {
+    if (!currentPrediction) return;
+    const text = `🚦 Dhaka Traffic Forecast: ${currentPrediction.origin} ➔ ${currentPrediction.destination}
+⏰ Departure: ${currentPrediction.departureTime} (${currentPrediction.dayOfWeek})
+📊 Congestion Score: ${currentPrediction.congestionScore}/10 (${currentPrediction.congestionLevel})
+⏱️ Est. Travel Time: ${currentPrediction.estimatedDurationMinutes} mins (Delay: +${currentPrediction.delayMinutes} mins)
+⚡ Recommended Bypass: ${currentPrediction.alternativeRoute} (Saves ~${currentPrediction.altTimeSavedMinutes} mins)
+💡 Tip: ${currentPrediction.dhakaProTip || 'Plan ahead for Dhaka traffic.'}`;
+
+    navigator.clipboard.writeText(text).then(() => {
+      showToast("Travel Advisory copied to clipboard!", "success");
+    }).catch(() => {
+      showToast("Failed to copy to clipboard.", "error");
+    });
+  });
+
+  exportReportBtn.addEventListener("click", () => {
+    if (!currentPrediction) return;
+    window.print();
+  });
+
+  // Toast Notification Utility
+  function showToast(message, type = "info") {
+    const toast = document.createElement("div");
+    toast.className = `toast toast-${type}`;
+    let icon = "ℹ️";
+    if (type === "success") icon = "✅";
+    if (type === "error") icon = "⚠️";
+
+    toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+    document.getElementById("toastContainer").appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.opacity = "0";
+      setTimeout(() => toast.remove(), 300);
+    }, 4000);
+  }
+
+  // 12. App Initialization Flow
+  populateLocationDropdowns();
+  startDhakaClock();
+  updateEngineStatus();
+  updateHistoryCount();
+  mapVisualizer.init(handleMapLocationSelect);
+
+  // Initial Run with Default Settings (Uttara to Motijheel)
+  runPrediction();
+});
+
+</script>
+</body>
+</html>
